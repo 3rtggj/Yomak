@@ -201,6 +201,7 @@ def rounds_text(r):
 # ----------------------------------------------------------------------------
 # الأكل
 # ----------------------------------------------------------------------------
+MEAL_ICONS = ["🍳", "🍎", "🍛", "🥜", "🌙"]
 MEAL_SPLIT = [("فطور", 0.25), ("سناك", 0.10), ("غداء", 0.30), ("سناك", 0.10), ("عشاء", 0.25)]
 
 MEALS = {
@@ -247,47 +248,52 @@ MEAL_INTRO = {
 # ----------------------------------------------------------------------------
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
-:root{--purple:#8B5CF6;--pink:#EC4899;--gold:#F5C451;--ink:#1b1530;--soft:#6b6480;}
-.stApp{direction:rtl;background:radial-gradient(1100px 520px at 90% -10%,rgba(139,92,246,.24),transparent 60%),radial-gradient(900px 480px at 0% 0%,rgba(236,72,153,.15),transparent 55%),#07060d;}
+:root{--gold:#F5C451;--pink:#EC4899;--purple:#8B5CF6;--glass:rgba(255,255,255,.055);}
+.stApp{direction:rtl;background:radial-gradient(900px 520px at 100% -5%,rgba(139,92,246,.38),transparent 60%),radial-gradient(800px 480px at -5% 8%,rgba(236,72,153,.24),transparent 55%),radial-gradient(800px 420px at 50% 115%,rgba(245,196,81,.14),transparent 60%),#050409;}
 #MainMenu,footer,header{visibility:hidden;}
-.block-container{padding-top:1.6rem;max-width:1200px;}
+.block-container{padding-top:1.4rem;max-width:1220px;}
 .stApp,.stApp p,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp button,.stApp input,.stApp textarea,.stApp li,.stMarkdown,.stMarkdown *{font-family:'Cairo',sans-serif !important;}
-.stApp label p{color:#d9d4ea;font-weight:600;}
-.stApp input,.stApp [data-baseweb="select"]>div{border-radius:12px !important;}
+.stApp label p{color:#e4dcf7;font-weight:600;}
+.stApp input,.stApp [data-baseweb="select"]>div{border-radius:16px !important;background:rgba(255,255,255,.06) !important;border:1px solid rgba(245,196,81,.25) !important;}
 div[data-testid="stSlider"]{direction:ltr;}
 div[data-testid="stSlider"] label{direction:rtl;}
-.stApp .stButton>button,.stApp .stFormSubmitButton>button{width:100%;border:0;border-radius:14px;padding:.6rem 1rem;font-weight:700;background:linear-gradient(135deg,#8B5CF6,#EC4899);}
-.stApp .stButton>button p,.stApp .stFormSubmitButton>button p{color:#fff !important;font-weight:700;}
-.stApp .stButton>button:hover,.stApp .stFormSubmitButton>button:hover{filter:brightness(1.12);color:#fff;}
-.stTabs [data-baseweb="tab-list"]{gap:8px;background:rgba(255,255,255,.05);padding:6px;border-radius:18px;}
-.stTabs button[data-baseweb="tab"]{border-radius:13px;padding:8px 20px;height:auto;color:#d9d4ea;}
-.stTabs button[data-baseweb="tab"] p{color:inherit !important;font-weight:700;}
-.stTabs button[data-baseweb="tab"][aria-selected="true"]{background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff;}
+.stApp .stButton>button,.stApp .stFormSubmitButton>button{width:100%;border:0;border-radius:999px;padding:.65rem 1.2rem;font-weight:800;background:linear-gradient(135deg,#8B5CF6,#EC4899);box-shadow:0 8px 24px rgba(236,72,153,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s;}
+.stApp .stButton>button p,.stApp .stFormSubmitButton>button p{color:#fff !important;font-weight:800;}
+.stApp .stButton>button:hover,.stApp .stFormSubmitButton>button:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(245,196,81,.35),inset 0 1px 0 rgba(255,255,255,.45);color:#fff;}
+.stTabs [data-baseweb="tab-list"]{gap:8px;background:var(--glass);border:1px solid rgba(245,196,81,.22);padding:7px;border-radius:999px;backdrop-filter:blur(14px);}
+.stTabs button[data-baseweb="tab"]{border-radius:999px;padding:9px 22px;height:auto;color:#d9d0ee;}
+.stTabs button[data-baseweb="tab"] p{color:inherit !important;font-weight:800;}
+.stTabs button[data-baseweb="tab"][aria-selected="true"]{background:linear-gradient(135deg,#F5C451,#EC4899);color:#1a1030;box-shadow:0 6px 20px rgba(245,196,81,.35);}
 .stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"]{display:none;}
-.card{position:relative;overflow:hidden;background:#fff;border-radius:22px;padding:22px 20px 16px;margin-bottom:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);}
-.card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,#8B5CF6,#EC4899,#F5C451);}
-.card,.card *{color:var(--ink);}
-.card .label{color:var(--soft);font-size:.92rem;font-weight:600;}
-.card .big{font-size:2.1rem;font-weight:900;line-height:1.2;color:#6D28D9;}
-.card .sub{color:#DB2777;font-weight:700;margin-top:2px;}
+.card{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025));border:1px solid rgba(245,196,81,.28);border-radius:28px;padding:22px 22px 18px;margin-bottom:14px;backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);}
+.card::before{content:"";position:absolute;inset:0 12% auto 12%;height:1px;background:linear-gradient(90deg,transparent,#F5C451,transparent);}
+.card,.card *{color:#f4effc;}
+.card .label{color:#bdb2d9;font-size:.92rem;font-weight:600;}
+.card .big{font-size:2.2rem;font-weight:900;line-height:1.25;background:linear-gradient(90deg,#F5C451,#EC4899);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
+.card .sub{color:#F5C451;font-weight:700;margin-top:2px;}
 .card h3,.card h4{margin:2px 0 6px;font-weight:800;}
-.card .note{color:var(--soft);font-size:.88rem;margin-top:6px;}
-.card.done{outline:3px solid #F5C451;}
-.card.good::before{background:linear-gradient(90deg,#10B981,#F5C451);}
-.card.warn::before{background:linear-gradient(90deg,#EF4444,#EC4899);}
-.bar{height:16px;border-radius:99px;background:#ece8f6;overflow:hidden;margin:10px 0 6px;}
-.bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8B5CF6,#EC4899,#F5C451);}
-.hero{padding:6px 4px 18px;}
-.hero .day{font-size:3rem;font-weight:900;line-height:1.1;color:#F5C451;}
-.hero .date{font-size:1.1rem;color:#cfc8e6;font-weight:600;}
-.hero .hello{font-size:1.5rem;font-weight:700;color:#fff;margin-top:6px;}
-.brand{text-align:center;padding:30px 0 18px;}
-.brand .name{font-size:4rem;font-weight:900;color:#F5C451;line-height:1;}
-.brand .en{letter-spacing:.35em;color:#EC4899;font-weight:700;}
-.brand .tag{color:#cfc8e6;margin-top:10px;}
-.cups{font-size:1.7rem;letter-spacing:2px;margin:8px 0;}
+.card .note{color:#bdb2d9;font-size:.9rem;margin-top:6px;line-height:1.7;}
+.card.done{border-color:#F5C451;box-shadow:0 0 0 1px #F5C451,0 0 34px rgba(245,196,81,.35),0 18px 44px rgba(0,0,0,.55);background:linear-gradient(160deg,rgba(245,196,81,.18),rgba(236,72,153,.08));}
+.card.good{border-color:rgba(16,185,129,.6);}
+.card.warn{border-color:rgba(239,68,68,.6);}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:12px 0 8px;}
+.bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8B5CF6,#EC4899,#F5C451);box-shadow:0 0 16px rgba(236,72,153,.7);}
+.hero{padding:10px 4px 22px;}
+.hero .chip{display:inline-block;padding:4px 16px;border-radius:99px;border:1px solid rgba(245,196,81,.5);color:#F5C451;font-weight:700;letter-spacing:.3em;font-size:.8rem;margin-bottom:8px;}
+.hero .day{font-size:4rem;font-weight:900;line-height:1.05;background:linear-gradient(90deg,#F5C451,#fff3c4,#EC4899);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
+.hero .date{font-size:1.15rem;color:#cfc6e8;font-weight:600;}
+.hero .hello{font-size:1.6rem;font-weight:800;color:#fff;margin-top:8px;}
+.brand{text-align:center;padding:34px 0 20px;}
+.brand .name{font-size:5.5rem;font-weight:900;line-height:1;background:linear-gradient(90deg,#F5C451,#EC4899,#8B5CF6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 0 24px rgba(236,72,153,.5));}
+.brand .en{letter-spacing:.5em;color:#F5C451;font-weight:700;}
+.brand .tag{color:#cfc6e8;margin-top:10px;}
+.feature{display:flex;align-items:center;gap:30px;flex-wrap:wrap;}
+.ring{--p:0;position:relative;width:170px;height:170px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 0deg,#8B5CF6,#EC4899 calc(var(--p)*.6%),#F5C451 calc(var(--p)*1%),rgba(255,255,255,.1) 0);filter:drop-shadow(0 0 20px rgba(236,72,153,.45));}
+.ring::before{content:"";position:absolute;inset:14px;border-radius:50%;background:#0b0816;}
+.ring span{position:relative;font-size:2.4rem;font-weight:900;color:#F5C451;}
+.cups{font-size:1.8rem;letter-spacing:2px;margin:8px 0;}
 .cups span{display:inline-block;}
-div[data-testid="stArrowVegaLiteChart"],div[data-testid="stVegaLiteChart"]{border-radius:22px;overflow:hidden;}
+div[data-testid="stArrowVegaLiteChart"],div[data-testid="stVegaLiteChart"]{border-radius:28px;overflow:hidden;border:1px solid rgba(245,196,81,.28);}
 """
 
 
@@ -464,7 +470,7 @@ def login_page(users):
 def home_header(u, c):
     d = today()
     render(
-        f'<div class="hero"><div class="day">{DAYS[d.weekday()]}</div>'
+        f'<div class="hero"><div class="chip">YOMAK</div><div class="day">{DAYS[d.weekday()]}</div>'
         f'<div class="date">{d.day} {MONTHS[d.month - 1]} {d.year}</div>'
         f'<div class="hello">هلا فيك يا {escape(u["name"])} 👋</div></div>'
     )
@@ -491,8 +497,9 @@ def home_header(u, c):
     else:
         msg = f"باقي {gap:.1f} كجم وتوصل للمدى المثالي (نقصان)"
     render(
-        f'<div class="card"><div class="label">قربك من الوزن المثالي</div>'
-        f'<div class="big">{pct:.0f}%</div>{bar(pct)}<div class="sub">{msg}</div></div>'
+        f'<div class="card"><div class="feature"><div class="ring" style="--p:{pct:.0f}"><span>{pct:.0f}%</span></div>'
+        f'<div><div class="label">قربك من الوزن المثالي</div><h3>{msg}</h3>'
+        f'<div class="note">المدى المثالي لطولك: {c["lo"]:.0f} إلى {c["hi"]:.0f} كجم</div></div></div></div>'
     )
 
 
@@ -523,7 +530,7 @@ def tab_exercises(u):
             mark = "✅ " if is_done else ""
             with col:
                 render(
-                    f'<div class="card {cls}"><div class="label">العضلة: {muscle}</div>'
+                    f'<div class="card {cls}"><div class="label">💪 {muscle}</div>'
                     f'<h4>{mark}{name}</h4>'
                     f'<div class="sub">{rounds_text(rounds)} × {reps}</div></div>'
                 )
@@ -570,7 +577,7 @@ def tab_meals(u, c):
             meal_name, share = MEAL_SPLIT[i]
             kcal = int(round(target * share / 10) * 10)
             with col:
-                card(meal_name, f"{kcal} سعرة", "", meals[i])
+                card(f"{MEAL_ICONS[i]} {meal_name}", f"{kcal} سعرة", "", meals[i])
 
 
 def tab_water_sleep():
@@ -629,7 +636,7 @@ def tab_progress(u, c):
     y_axis = alt.Y("weight:Q", title="الوزن (كجم)", scale=alt.Scale(zero=False))
     line = (
         alt.Chart(df)
-        .mark_line(point=True, color="#8B5CF6", strokeWidth=3)
+        .mark_line(point=True, color="#EC4899", strokeWidth=3)
         .encode(
             x=alt.X("date:T", title="التاريخ", axis=alt.Axis(format="%d/%m")),
             y=y_axis,
@@ -644,7 +651,7 @@ def tab_progress(u, c):
         .mark_rule(color="#F5C451", strokeDash=[6, 4], strokeWidth=2)
         .encode(y=alt.Y("y:Q", scale=alt.Scale(zero=False)))
     )
-    chart = alt.layer(rules, line).properties(height=340, padding=16).configure(background="#ffffff")
+    chart = alt.layer(rules, line).properties(height=340, padding=16).configure(background="#0d0919").configure_axis(labelColor="#cfc6e8", titleColor="#F5C451", gridColor="#2a2240", domainColor="#3a2f58").configure_view(strokeWidth=0)
     st.altair_chart(chart, theme=None)
     st.caption("الخط الذهبي المتقطع يمثل حدود الوزن المثالي لطولك.")
 
