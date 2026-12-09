@@ -1,255 +1,724 @@
-# ============================================================
-# YOMAK - يومك | النسخة العصرية الحديثة 2026
-# Python + Streamlit | تصميم فخم مرتب - بدون ازرار فوق بعض
-# ============================================================
+# -*- coding: utf-8 -*-
+"""
+يومك - YOMAK
+تطبيق يومي للتمارين والأكل والموية والنوم.
+التشغيل:  streamlit run app.py
+"""
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import shutil
+import threading
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+import altair as alt
+import pandas as pd
 import streamlit as st
-import json, os, hashlib, random
-from datetime import datetime, date
 
-st.set_page_config(page_title="يومك | YOMAK", page_icon="✨", layout="wide", initial_sidebar_state="collapsed")
+try:
+    from zoneinfo import ZoneInfo
 
-# ================= FILES =================
-USERS_FILE = "users.json"
-DATA_FILE = "user_data.json"
-def load_json(p, d):
-    if os.path.exists(p):
+    TZ = ZoneInfo("Asia/Riyadh")
+except Exception:  # لو المكتبة ما لقت المنطقة الزمنية نستخدم وقت الجهاز
+    TZ = None
+
+# ----------------------------------------------------------------------------
+# إعدادات عامة
+# ----------------------------------------------------------------------------
+DATA_FILE = Path(__file__).resolve().parent / "users.json"
+LOCK = threading.Lock()
+
+GOALS = ["زيادة", "نقصان", "ثبات", "لياقة"]
+GOAL_LABELS = {
+    "زيادة": "زيادة وزن",
+    "نقصان": "نقصان وزن",
+    "ثبات": "ثبات الوزن",
+    "لياقة": "لياقة وبناء",
+}
+
+DAYS = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+MONTHS = [
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+]
+
+WATER_GOAL = 8
+
+
+def today():
+    return (datetime.now(TZ) if TZ else datetime.now()).date()
+
+
+# ----------------------------------------------------------------------------
+# حفظ البيانات في users.json
+# ----------------------------------------------------------------------------
+def load_users():
+    with LOCK:
+        if not DATA_FILE.exists():
+            return {}
         try:
-            with open(p,"r",encoding="utf-8") as f: return json.load(f)
-        except: return d
-    return d
-def save_json(p,d):
-    try:
-        with open(p,"w",encoding="utf-8") as f: json.dump(d,f,ensure_ascii=False,indent=2)
-        return True
-    except: return False
-def hash_pass(p): return hashlib.sha256(p.encode()).hexdigest()
+            with open(DATA_FILE, encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+        except json.JSONDecodeError:
+            # الملف تالف: نحفظ نسخة منه قبل لا نكتب فوقه
+            shutil.copy(DATA_FILE, DATA_FILE.with_suffix(".json.bak"))
+            return {}
+        except OSError:
+            return {}
 
-DAYS = {"Saturday":"السبت","Sunday":"الأحد","Monday":"الاثنين","Tuesday":"الثلاثاء","Wednesday":"الأربعاء","Thursday":"الخميس","Friday":"الجمعة"}
-MONTHS = {1:"يناير",2:"فبراير",3:"مارس",4:"أبريل",5:"مايو",6:"يونيو",7:"يوليو",8:"أغسطس",9:"سبتمبر",10:"أكتوبر",11:"نوفمبر",12:"ديسمبر"}
-now = datetime.now()
-DAY_AR = DAYS[now.strftime("%A")]
-DATE_STR = f"{now.strftime('%d')} {MONTHS[now.month]} {now.strftime('%Y')}"
 
-QUOTES = ["الاستمرارية تصنع الأبطال 🏆","جسمك يستاهل الأفضل 👑","اليوم تتعب، بكرة تفتخر 💪","لا تقارن نفسك بأحد، قارن نفسك بأمسك 📈","خطوة اليوم = نتيجة بكرة ✨","انت أقوى مما تتخيل 🔥"]
+def save_users(users):
+    with LOCK:
+        tmp = DATA_FILE.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(users, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, DATA_FILE)  # كتابة آمنة: ما يضيع الملف لو انقطع الكتابة
 
-# ================= STYLE MODERN =================
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap');
-* { font-family:'Cairo',sans-serif !important; }
-.stApp { background: #0F0F1A; color:white; }
-section[data-testid="stSidebar"] { background:#161627; }
-h1 { font-size:42px !important; font-weight:900 !important; background:linear-gradient(90deg,#A78BFA,#F472B6,#FBBF24); -webkit-background-clip:text; -webkit-text-fill-color:transparent; text-align:center; }
-h2 { font-size:26px !important; font-weight:800 !important; color:white !important; }
-h3 { color:#A78BFA !important; }
-.hero { background: linear-gradient(135deg,#7C3AED 0%,#DB2777 50%,#F59E0B 100%); padding:28px; border-radius:28px; text-align:center; color:white; box-shadow:0 20px 40px rgba(124,58,237,0.4); margin-bottom:20px; }
-.hero h1 { -webkit-text-fill-color:white !important; color:white !important; font-size:38px !important; }
-.glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); border:1px solid rgba(255,255,255,0.12); border-radius:22px; padding:20px; text-align:center; margin-bottom:14px; }
-.glass-white { background:white; color:#111; border-radius:22px; padding:20px; margin-bottom:14px; box-shadow:0 10px 30px rgba(0,0,0,0.2); }
-.stat { background: linear-gradient(135deg,#1E1E32,#2A2A44); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:18px; text-align:center; }
-.stat b { font-size:26px; color:#FBBF24; display:block; }
-.stat span { color:#CBD5E1; font-size:14px; }
-.ex-card { background:white; color:#111; border-radius:18px; padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
-.ex-card b { font-size:16px; }
-.badge { background:#EEF2FF; color:#7C3AED; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:800; }
-.meal { background:white; color:#111; border-radius:18px; padding:16px; margin-bottom:10px; border-right:5px solid #F59E0B; }
-.meal-green { border-right-color:#22C55E !important; }
-.meal-purple { border-right-color:#8B5CF6 !important; }
-.meal-blue { border-right-color:#3B82F6 !important; }
-.meal-pink { border-right-color:#EC4899 !important; }
-.stButton > button { background: linear-gradient(90deg,#8B5CF6,#EC4899) !important; color:white !important; border:none !important; border-radius:16px !important; padding:12px 18px !important; font-weight:800 !important; box-shadow:0 8px 20px rgba(139,92,246,0.35); }
-.stButton > button:hover { transform:translateY(-2px); }
-.btn-gold button { background: linear-gradient(90deg,#FBBF24,#F97316) !important; color:black !important; }
-.btn-green button { background: linear-gradient(90deg,#22C55E,#16A34A) !important; }
-.btn-ghost button { background:#2A2A44 !important; color:white !important; border:1px solid rgba(255,255,255,0.2) !important; box-shadow:none !important; }
-input { border-radius:14px !important; }
-.stTabs [data-baseweb="tab-list"] { gap:10px; justify-content:center; background:#1A1A2E; padding:8px; border-radius:20px; }
-.stTabs [data-baseweb="tab"] { background:transparent; color:#94A3B8; border-radius:14px; padding:10px 22px; font-weight:800; }
-.stTabs [aria-selected="true"] { background:linear-gradient(90deg,#8B5CF6,#EC4899) !important; color:white !important; }
-.progress-wrap { background:#2A2A44; border-radius:20px; height:16px; overflow:hidden; }
-.progress-fill { background:linear-gradient(90deg,#8B5CF6,#EC4899,#FBBF24); height:100%; border-radius:20px; }
-.topbar { display:flex; justify-content:space-between; align-items:center; background:#1A1A2E; padding:12px 18px; border-radius:18px; margin-bottom:18px; border:1px solid rgba(255,255,255,0.08); }
-</style>
-""", unsafe_allow_html=True)
 
-# ================= DATA =================
-WORKOUTS = {
- "السبت": [("🦵","القرفصاء","3 × 12","رجلين","مبتدئ"),("💪","ضغط على الركبتين","3 × 10","صدر","مبتدئ"),("⏱️","بلانك","3 × 20 ث","بطن","مبتدئ"),("🍑","الجسر","3 × 12","مؤخرة","مبتدئ"),("🏃","رفع الركبة","3 × 20 ث","لياقة","مبتدئ")],
- "الأحد": [("🚶","اندفاع أمامي","3 × 10 لكل رجل","رجلين","متوسط"),("🐶","طائر وكلب","3 × 10","ظهر","متوسط"),("🙌","تعلق بالبار","3 × 15 ث","قبضة","متوسط"),("💪","ضغط كامل","3 × 8","صدر","متوسط"),("⏱️","بلانك جانبي","3 × 15 ث","بطن","متوسط")],
- "الاثنين": [("🔥","قرفصاء قفز","3 × 10","حرق","متقدم"),("⚡","بيربي","3 × 8","كامل الجسم","متقدم"),("🍑","جسر برجل واحدة","3 × 10","مؤخرة","متقدم"),("⏱️","بلانك لمس كتف","3 × 12","بطن","متقدم"),("🏃","جري بالمكان","3 × 30 ث","لياقة","متقدم")],
- "الثلاثاء": [("🦵","قرفصاء","3 × 12","رجلين","مبتدئ"),("💪","ضغط","3 × 10","صدر","مبتدئ"),("⏱️","بلانك","3 × 25 ث","بطن","مبتدئ"),("🍑","جسر","3 × 15","مؤخرة","مبتدئ"),("🧘","تمدد","5 دقائق","مرونة","مبتدئ")],
- "الأربعاء": [("🚶","اندفاع خلفي","3 × 10","رجلين","متوسط"),("🦸","سوبرمان","3 × 12","ظهر","متوسط"),("🙌","تعلق بالبار","3 × 20 ث","قبضة","متوسط"),("💎","ضغط ماسي","3 × 6","تراي","متوسط"),("🏃","رفع ركبة عالي","3 × 25 ث","لياقة","متوسط")],
- "الخميس": [("🦵","قرفصاء + قفز","4 × 10","حرق","متقدم"),("🔥","بيربي","4 × 10","كامل الجسم","متقدم"),("⏱️","بلانك متحرك","3 × 15","بطن","متقدم"),("🍑","جسر + ثبات","3 × 12","مؤخرة","متقدم"),("🏃","جري بالمكان","4 × 30 ث","لياقة","متقدم")],
- "الجمعة": [("🧘","تمدد كامل","10 دقائق","استرخاء","راحة"),("🧘","يوغا خفيفة","10 دقائق","مرونة","راحة"),("🚶","مشي خفيف","15 دقيقة","استشفاء","راحة"),("😮‍💨","تنفس عميق","5 دقائق","استرخاء","راحة")],
+def hash_pw(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), bytes.fromhex(salt), 200_000
+    ).hex()
+    return salt, digest
+
+
+def check_pw(password, user):
+    _, digest = hash_pw(password, user["salt"])
+    return hmac.compare_digest(digest, user["hash"])
+
+
+# ----------------------------------------------------------------------------
+# الحسابات
+# ----------------------------------------------------------------------------
+def calc(u):
+    h_m = u["height"] / 100
+    w = u["weight"]
+    lo, hi = 18.5 * h_m ** 2, 24.9 * h_m ** 2
+    bmi = w / h_m ** 2
+    bmr = 10 * w + 6.25 * u["height"] - 5 * u["age"] + 5
+    tdee = bmr * 1.4
+    adjust = {"زيادة": 300, "نقصان": -300}.get(u["goal"], 0)
+    return {"lo": lo, "hi": hi, "bmi": bmi, "tdee": tdee, "adjust": adjust,
+            "target": tdee + adjust}
+
+
+def bmi_label(bmi):
+    if bmi < 18.5:
+        return "نحافة"
+    if bmi < 25:
+        return "وزن مثالي"
+    if bmi < 30:
+        return "وزن زائد"
+    return "سمنة"
+
+
+def dist_to_range(w, lo, hi):
+    if w < lo:
+        return lo - w
+    if w > hi:
+        return w - hi
+    return 0.0
+
+
+def ideal_progress(start, current, lo, hi):
+    """نسبة القرب من الوزن المثالي (0 إلى 1) من أول وزن سجله لين الوزن الحالي."""
+    d_now = dist_to_range(current, lo, hi)
+    if d_now == 0:
+        return 1.0
+    d_start = dist_to_range(start, lo, hi)
+    ref = max(d_start, d_now, 1e-9)
+    return max(0.0, min(1.0, 1 - d_now / ref))
+
+
+# ----------------------------------------------------------------------------
+# التمارين: (الاسم، الجولات، العدات، العضلة)
+# ----------------------------------------------------------------------------
+PLANS = {
+    5: ("السبت: صدر وترايسبس", [
+        ("ضغط صدر بالبار", 4, "10 عدات", "الصدر"),
+        ("ضغط مائل بالدمبل", 3, "12 عدة", "أعلى الصدر"),
+        ("تفتيح بالدمبل", 3, "12 عدة", "الصدر"),
+        ("بوش داون بالكيبل", 3, "15 عدة", "الترايسبس"),
+        ("ديبس", 3, "10 عدات", "الترايسبس وأسفل الصدر"),
+    ]),
+    6: ("الأحد: ظهر وبايسبس", [
+        ("سحب علوي واسع", 4, "10 عدات", "الظهر العريض"),
+        ("تجديف بالبار", 4, "10 عدات", "منتصف الظهر"),
+        ("سحب أرضي بالكيبل", 3, "12 عدة", "الظهر"),
+        ("بايسبس بالبار", 3, "12 عدة", "البايسبس"),
+        ("مطرقة بالدمبل", 3, "12 عدة", "البايسبس والساعد"),
+    ]),
+    0: ("الاثنين: أرجل", [
+        ("سكوات", 4, "10 عدات", "الفخذ الأمامي والمؤخرة"),
+        ("ضغط أرجل", 4, "12 عدة", "الفخذ"),
+        ("رفرفة أرجل أمامية", 3, "15 عدة", "الفخذ الأمامي"),
+        ("ثني أرجل خلفي", 3, "12 عدة", "الفخذ الخلفي"),
+        ("سمانة واقف", 4, "20 عدة", "السمانة"),
+    ]),
+    1: ("الثلاثاء: أكتاف وبطن", [
+        ("ضغط أكتاف بالدمبل", 4, "10 عدات", "الأكتاف"),
+        ("رفرفة جانبية", 3, "15 عدة", "الكتف الجانبي"),
+        ("رفرفة خلفية", 3, "15 عدة", "الكتف الخلفي"),
+        ("كرنش", 3, "20 عدة", "البطن"),
+        ("بلانك", 3, "45 ثانية", "البطن والكور"),
+    ]),
+    2: ("الأربعاء: كارديو وحرق", [
+        ("جري سريع", 6, "30 ثانية", "القلب والأرجل"),
+        ("نط الحبل", 4, "دقيقة", "الجسم كامل"),
+        ("بيربي", 4, "12 عدة", "الجسم كامل"),
+        ("ماونتن كلايمبر", 3, "30 ثانية", "البطن والأكتاف"),
+        ("جاكس نط", 3, "40 عدة", "القلب والأرجل"),
+    ]),
+    3: ("الخميس: جسم كامل", [
+        ("ديدلفت", 4, "8 عدات", "أسفل الظهر والأرجل"),
+        ("ضغط صدر بالدمبل", 3, "12 عدة", "الصدر"),
+        ("لونجز", 3, "12 عدة", "الأرجل والمؤخرة"),
+        ("تجديف بالدمبل", 3, "12 عدة", "الظهر"),
+        ("رفع أرجل", 3, "15 عدة", "أسفل البطن"),
+    ]),
+    4: ("الجمعة: راحة وتمدد", [
+        ("مشي خفيف", 1, "30 دقيقة", "القلب والأرجل"),
+        ("تمدد الفخذ والسمانة", 2, "30 ثانية", "الأرجل"),
+        ("يوغا: الكلب المنكس", 3, "45 ثانية", "الظهر والأكتاف"),
+        ("يوغا: وضعية الكوبرا", 3, "30 ثانية", "أسفل الظهر والبطن"),
+        ("تمدد وتنفس عميق", 1, "5 دقائق", "استرخاء الجسم كامل"),
+    ]),
 }
+
+
+def rounds_text(r):
+    return "جولة واحدة" if r == 1 else f"{r} جولات"
+
+
+# ----------------------------------------------------------------------------
+# الأكل
+# ----------------------------------------------------------------------------
+MEAL_SPLIT = [("فطور", 0.25), ("سناك", 0.10), ("غداء", 0.30), ("سناك", 0.10), ("عشاء", 0.25)]
+
 MEALS = {
- "زيادة وزن 💪": [("🌅 فطور","بيض 3 + خبز + حليب + موز","550 سعرة","meal"),("🍌 سناك","مكسرات + زبادي + عسل","300 سعرة","meal-green"),("🍗 غداء","رز + دجاج 200غ + سلطة","750 سعرة","meal-purple"),("🥣 سناك","شوفان + حليب + تمر","350 سعرة","meal-blue"),("🐟 عشاء","تونة + خبز + خضار","500 سعرة","meal-pink")],
- "نقصان وزن 🔥": [("🌅 فطور","شوفان + حليب قليل الدسم","300 سعرة","meal"),("🍎 سناك","تفاحة + خيار","100 سعرة","meal-green"),("🥗 غداء","صدر دجاج مشوي + سلطة كبيرة","450 سعرة","meal-purple"),("🥛 سناك","زبادي يوناني","150 سعرة","meal-blue"),("🐟 عشاء","سلطة تونة بدون زيت","350 سعرة","meal-pink")],
- "ثبات ⚖️": [("🌅 فطور","بيض 2 + خبز + حليب","400 سعرة","meal"),("🍓 سناك","فاكهة موسمية","150 سعرة","meal-green"),("🍗 غداء","رز + دجاج + سلطة","600 سعرة","meal-purple"),("🥛 سناك","زبادي","180 سعرة","meal-blue"),("🥦 عشاء","خضار + بروتين","400 سعرة","meal-pink")],
- "لياقة 🏃": [("🌅 فطور","بيض + شوفان + موز","450 سعرة","meal"),("🥜 سناك","موز + زبدة فول سوداني","250 سعرة","meal-green"),("🍗 غداء","رز بني + دجاج + خضار","650 سعرة","meal-purple"),("🥤 سناك","بروتين شيك","200 سعرة","meal-blue"),("🐟 عشاء","سمك + بطاطا + سلطة","500 سعرة","meal-pink")],
+    "زيادة": [
+        "شوفان بالحليب كامل الدسم مع موز وعسل ومكسرات + 3 بيضات",
+        "ساندويتش زبدة فول سوداني + كوب حليب",
+        "كبسة دجاج أو لحم + سلطة + زبادي",
+        "تمر مع لبن وحفنة لوز",
+        "رز مع سمك أو دجاج مشوي + خضار بزيت زيتون",
+    ],
+    "نقصان": [
+        "بيضتين مسلوقة + شريحة خبز بر + خيار وطماطم",
+        "تفاحة + 5 حبات لوز",
+        "صدر دجاج مشوي + سلطة خضراء كبيرة + نصف كوب رز",
+        "زبادي يوناني قليل الدسم",
+        "شوربة خضار + تونة مع سلطة",
+    ],
+    "ثبات": [
+        "فول أو عجة بيض + خبز بر + شاي بدون سكر",
+        "موزة أو حفنة مكسرات",
+        "رز مع دجاج مشوي + سلطة + خضار مطبوخة",
+        "لبن مع تمرتين",
+        "ساندويتش جبنة قليلة الدسم + سلطة أو شوربة",
+    ],
+    "لياقة": [
+        "4 بيضات (بياضين + كاملين) + شوفان + حليب قليل الدسم",
+        "شيك بروتين + موزة",
+        "صدر دجاج أو لحم قليل الدهن + رز بني + خضار",
+        "زبادي يوناني أو جبنة قريش + مكسرات",
+        "سمك مشوي أو تونة + سلطة + بطاطا حلوة",
+    ],
 }
 
-def calc_ideal(h):
-    m=h/100; return round(m*m*18.5,1), round(m*m*24.9,1)
-def calc_bmi(w,h): return round(w/((h/100)**2),1)
-def calc_cal(w,h,age,goal):
-    bmr=10*w+6.25*h-5*age+5
-    if "زيادة" in goal: return int(bmr*1.4+300)
-    if "نقصان" in goal: return int(bmr*1.4-300)
-    return int(bmr*1.4)
+MEAL_INTRO = {
+    "زيادة": "أكل كثير سعرات: هدفك تزيد وزنك بشكل صحي.",
+    "نقصان": "أكل قليل سعرات: هدفك تنزل وزنك بشكل صحي.",
+    "ثبات": "أكل وسط: هدفك تحافظ على وزنك.",
+    "لياقة": "أكل بروتين: هدفك لياقة وبناء عضل.",
+}
 
-# ================= SESSION =================
-for k,v in [("user",None),("show_reg",False),("water",0),("done",set()),("step",0)]:
-    if k not in st.session_state: st.session_state[k]=v
-users = load_json(USERS_FILE,{})
-all_data = load_json(DATA_FILE,{})
 
-# ================= LOGIN =================
-if st.session_state.user is None:
-    col_l, col_r = st.columns([1,1.1])
-    with col_l:
-        st.markdown(f"""<div class="hero"><div style="font-size:50px;">✨</div><h1>يومك YOMAK</h1><p style="font-size:18px; opacity:0.9;">تطبيقك اليومي للرياضة • الأكل • الصحة</p><div style="background:rgba(255,255,255,0.2); padding:10px; border-radius:16px; margin-top:14px;">📅 اليوم {DAY_AR} - {DATE_STR}</div></div>""", unsafe_allow_html=True)
-        st.markdown(f"""<div class="glass"><div style="font-size:20px; font-weight:800;">💡 {random.choice(QUOTES)}</div><div style="color:#94A3B8; margin-top:8px;">+500 شخص يستخدمون يومك كل يوم</div></div>""", unsafe_allow_html=True)
-        c1,c2,c3 = st.columns(3)
-        with c1: st.markdown("<div class='stat'><b>🏋️</b><span>تمارين يومية</span></div>", unsafe_allow_html=True)
-        with c2: st.markdown("<div class='stat'><b>🍽️</b><span>أكل محسوب</span></div>", unsafe_allow_html=True)
-        with c3: st.markdown("<div class='stat'><b>📈</b><span>تتبع تقدم</span></div>", unsafe_allow_html=True)
-    with col_r:
-        st.markdown("<h2>أهلاً فيك 👋</h2>", unsafe_allow_html=True)
-        t1,t2 = st.columns(2)
-        with t1:
-            if st.button("🔑 دخول"): st.session_state.show_reg=False
-        with t2:
-            if st.button("✨ حساب جديد"): st.session_state.show_reg=True
-        if not st.session_state.show_reg:
-            st.markdown("<div class='glass-white'><h3 style='text-align:center;'>تسجيل الدخول</h3></div>", unsafe_allow_html=True)
-            u = st.text_input("👤 اسم المستخدم")
-            p = st.text_input("🔒 كلمة السر", type="password")
-            st.markdown("<div class='btn-gold'>", unsafe_allow_html=True)
-            if st.button("دخول 🚀", use_container_width=True):
-                if u in users and users[u]["pass"]==hash_pass(p):
-                    st.session_state.user=u; st.session_state.water=0; st.session_state.done=set(); st.rerun()
-                else: st.error("اسم المستخدم أو كلمة السر غلط")
-            st.markdown("</div>", unsafe_allow_html=True)
-            st.caption("جرب الآن: سوي حساب جديد مجاناً، بياناتك تنحفظ تلقائياً")
-        else:
-            st.markdown("<div class='glass-white'><h3 style='text-align:center;'>حساب جديد ✨</h3></div>", unsafe_allow_html=True)
-            n1,n2 = st.columns(2)
-            with n1: name = st.text_input("اسمك 🌟")
-            with n2: username = st.text_input("اسم مستخدم انجليزي 👤")
-            pw = st.text_input("كلمة سر 🔒", type="password")
-            a1,a2 = st.columns(2)
-            with a1: age = st.number_input("العمر",5,80,15)
-            with a2: gender = st.selectbox("الجنس",["ولد 👦","بنت 👧"])
-            h1,h2 = st.columns(2)
-            with h1: height = st.number_input("الطول بالسم 📏",100,220,150)
-            with h2: weight = st.number_input("الوزن ⚖️",20,150,30)
-            goal = st.selectbox("هدفك 🎯", list(MEALS.keys()))
-            if st.button("إنشاء حسابي 🎉", use_container_width=True):
-                if not username or not pw or not name: st.warning("عبي كل الخانات")
-                elif username in users: st.error("اسم المستخدم موجود")
+# ----------------------------------------------------------------------------
+# الشكل (CSS)
+# ----------------------------------------------------------------------------
+CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+:root{--purple:#8B5CF6;--pink:#EC4899;--gold:#F5C451;--ink:#1b1530;--soft:#6b6480;}
+.stApp{direction:rtl;background:radial-gradient(1100px 520px at 90% -10%,rgba(139,92,246,.24),transparent 60%),radial-gradient(900px 480px at 0% 0%,rgba(236,72,153,.15),transparent 55%),#07060d;}
+#MainMenu,footer,header{visibility:hidden;}
+.block-container{padding-top:1.6rem;max-width:1200px;}
+.stApp,.stApp p,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp button,.stApp input,.stApp textarea,.stApp li,.stMarkdown,.stMarkdown *{font-family:'Cairo',sans-serif !important;}
+.stApp label p{color:#d9d4ea;font-weight:600;}
+.stApp input,.stApp [data-baseweb="select"]>div{border-radius:12px !important;}
+div[data-testid="stSlider"]{direction:ltr;}
+div[data-testid="stSlider"] label{direction:rtl;}
+.stApp .stButton>button,.stApp .stFormSubmitButton>button{width:100%;border:0;border-radius:14px;padding:.6rem 1rem;font-weight:700;background:linear-gradient(135deg,#8B5CF6,#EC4899);}
+.stApp .stButton>button p,.stApp .stFormSubmitButton>button p{color:#fff !important;font-weight:700;}
+.stApp .stButton>button:hover,.stApp .stFormSubmitButton>button:hover{filter:brightness(1.12);color:#fff;}
+.stTabs [data-baseweb="tab-list"]{gap:8px;background:rgba(255,255,255,.05);padding:6px;border-radius:18px;}
+.stTabs button[data-baseweb="tab"]{border-radius:13px;padding:8px 20px;height:auto;color:#d9d4ea;}
+.stTabs button[data-baseweb="tab"] p{color:inherit !important;font-weight:700;}
+.stTabs button[data-baseweb="tab"][aria-selected="true"]{background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff;}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"]{display:none;}
+.card{position:relative;overflow:hidden;background:#fff;border-radius:22px;padding:22px 20px 16px;margin-bottom:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,#8B5CF6,#EC4899,#F5C451);}
+.card,.card *{color:var(--ink);}
+.card .label{color:var(--soft);font-size:.92rem;font-weight:600;}
+.card .big{font-size:2.1rem;font-weight:900;line-height:1.2;color:#6D28D9;}
+.card .sub{color:#DB2777;font-weight:700;margin-top:2px;}
+.card h3,.card h4{margin:2px 0 6px;font-weight:800;}
+.card .note{color:var(--soft);font-size:.88rem;margin-top:6px;}
+.card.done{outline:3px solid #F5C451;}
+.card.good::before{background:linear-gradient(90deg,#10B981,#F5C451);}
+.card.warn::before{background:linear-gradient(90deg,#EF4444,#EC4899);}
+.bar{height:16px;border-radius:99px;background:#ece8f6;overflow:hidden;margin:10px 0 6px;}
+.bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8B5CF6,#EC4899,#F5C451);}
+.hero{padding:6px 4px 18px;}
+.hero .day{font-size:3rem;font-weight:900;line-height:1.1;color:#F5C451;}
+.hero .date{font-size:1.1rem;color:#cfc8e6;font-weight:600;}
+.hero .hello{font-size:1.5rem;font-weight:700;color:#fff;margin-top:6px;}
+.brand{text-align:center;padding:30px 0 18px;}
+.brand .name{font-size:4rem;font-weight:900;color:#F5C451;line-height:1;}
+.brand .en{letter-spacing:.35em;color:#EC4899;font-weight:700;}
+.brand .tag{color:#cfc8e6;margin-top:10px;}
+.cups{font-size:1.7rem;letter-spacing:2px;margin:8px 0;}
+.cups span{display:inline-block;}
+div[data-testid="stArrowVegaLiteChart"],div[data-testid="stVegaLiteChart"]{border-radius:22px;overflow:hidden;}
+"""
+
+
+def render(markup):
+    """يعرض HTML بعد حذف الأسطر الفاضية (عشان ماركداون ما يخرب الكود)."""
+    st.markdown(re.sub(r"\n\s*", "", markup), unsafe_allow_html=True)
+
+
+def inject_css():
+    render(f"<style>{CSS}</style>")
+
+
+def card(label, big="", sub="", note="", cls=""):
+    parts = [f'<div class="card {cls}">']
+    if label:
+        parts.append(f'<div class="label">{label}</div>')
+    if big:
+        parts.append(f'<div class="big">{big}</div>')
+    if sub:
+        parts.append(f'<div class="sub">{sub}</div>')
+    if note:
+        parts.append(f'<div class="note">{note}</div>')
+    parts.append("</div>")
+    render("".join(parts))
+
+
+def bar(pct):
+    pct = max(0, min(100, pct))
+    return f'<div class="bar"><span style="width:{pct:.0f}%"></span></div>'
+
+
+# ----------------------------------------------------------------------------
+# حالة اليوم + الدوال المساعدة
+# ----------------------------------------------------------------------------
+def todays_plan():
+    return PLANS[today().weekday()]
+
+
+def ensure_day_state(username, u):
+    key = (username, today().isoformat())
+    if st.session_state.get("loaded") == key:
+        return
+    rec = u.get("daily", {}).get(key[1], {})
+    n = len(todays_plan()[1])
+    done = rec.get("done", [False] * n)
+    if len(done) != n:
+        done = [False] * n
+    st.session_state.done = list(done)
+    st.session_state.water = int(rec.get("water", 0))
+    st.session_state.sleep = float(rec.get("sleep", 7.0))
+    st.session_state.loaded = key
+
+
+def save_daily(**fields):
+    users = load_users()
+    u = users[st.session_state.username]
+    rec = u.setdefault("daily", {}).setdefault(today().isoformat(), {})
+    rec.update(fields)
+    save_users(users)
+
+
+def toggle_ex(i):
+    st.session_state.done[i] = not st.session_state.done[i]
+
+
+def water_change(delta):
+    st.session_state.water = max(0, min(WATER_GOAL, st.session_state.water + delta))
+    save_daily(water=st.session_state.water)
+
+
+def sleep_changed():
+    save_daily(sleep=float(st.session_state.sleep))
+
+
+def add_weight(key):
+    w = float(st.session_state[key])
+    users = load_users()
+    u = users[st.session_state.username]
+    d = today().isoformat()
+    weights = u.setdefault("weights", [])
+    for entry in weights:
+        if entry["date"] == d:
+            entry["weight"] = w
+            break
+    else:
+        weights.append({"date": d, "weight": w})
+    u["weight"] = w
+    save_users(users)
+    st.toast("انحفظ وزنك الجديد ✅")
+
+
+def change_goal():
+    users = load_users()
+    users[st.session_state.username]["goal"] = st.session_state.goal_sel
+    save_users(users)
+    st.toast("تم تغيير هدفك ✅")
+
+
+def logout():
+    for k in list(st.session_state.keys()):
+        del st.session_state[k]
+
+
+# ----------------------------------------------------------------------------
+# صفحة الدخول والتسجيل
+# ----------------------------------------------------------------------------
+def login_page(users):
+    render(
+        '<div class="brand"><div class="name">يومك</div><div class="en">YOMAK</div>'
+        '<div class="tag">تمارينك وأكلك وموية ونومك، كلها في مكان واحد</div></div>'
+    )
+    _, mid, _ = st.columns([1, 2, 1])
+    with mid:
+        tab_in, tab_up = st.tabs(["دخول", "حساب جديد"])
+
+        with tab_in:
+            with st.form("login_form"):
+                username = st.text_input("اسم المستخدم")
+                password = st.text_input("كلمة السر", type="password")
+                go = st.form_submit_button("دخول")
+            if go:
+                key = username.strip().lower()
+                user = users.get(key)
+                if user and check_pw(password, user):
+                    st.session_state.username = key
+                    st.rerun()
                 else:
-                    users[username]={"name":name,"pass":hash_pass(pw),"age":age,"gender":gender,"height":height,"weight":weight,"goal":goal,"created":str(date.today()),"weights":[{"date":str(date.today()),"w":weight}]}
-                    save_json(USERS_FILE,users); st.session_state.user=username; st.success("تم! أهلاً فيك 👑"); st.rerun()
-    st.stop()
+                    st.error("اسم المستخدم أو كلمة السر غلط.")
 
-# ================= MAIN =================
-user = users[st.session_state.user]
-name, age, height, weight, goal = user["name"], user["age"], user["height"], user["weight"], user["goal"]
-ideal_min, ideal_max = calc_ideal(height); bmi = calc_bmi(weight,height); cal = calc_cal(weight,height,age,goal)
-progress = 100 if ideal_min <= weight <= ideal_max else int((min(weight,ideal_max)/max(weight,ideal_min))*100) if weight!=0 else 0
-progress = max(5,min(100,progress))
-my_data = all_data.get(st.session_state.user, {"workouts":[]})
+        with tab_up:
+            with st.form("register_form"):
+                c1, c2 = st.columns(2)
+                name = c1.text_input("الاسم")
+                username = c2.text_input("اسم المستخدم")
+                password = st.text_input("كلمة السر (4 أحرف على الأقل)", type="password")
+                c3, c4, c5 = st.columns(3)
+                age = c3.number_input("العمر", min_value=10, max_value=100, value=25, step=1)
+                height = c4.number_input("الطول (سم)", min_value=100.0, max_value=250.0, value=170.0, step=1.0)
+                weight = c5.number_input("الوزن (كجم)", min_value=30.0, max_value=300.0, value=70.0, step=0.5)
+                goal = st.selectbox("هدفك", GOALS, format_func=lambda g: GOAL_LABELS[g])
+                go = st.form_submit_button("إنشاء الحساب")
+            if go:
+                key = username.strip().lower()
+                if not name.strip() or not key or not password:
+                    st.error("عبّي الاسم واسم المستخدم وكلمة السر.")
+                elif not re.fullmatch(r"[A-Za-z0-9_.\u0600-\u06FF]+", key):
+                    st.error("اسم المستخدم يقبل حروف وأرقام و _ و . فقط، بدون مسافات.")
+                elif len(password) < 4:
+                    st.error("كلمة السر لازم تكون 4 أحرف على الأقل.")
+                elif key in users:
+                    st.error("اسم المستخدم مأخوذ، جرّب غيره.")
+                else:
+                    salt, digest = hash_pw(password)
+                    users[key] = {
+                        "name": name.strip(),
+                        "salt": salt,
+                        "hash": digest,
+                        "age": int(age),
+                        "height": float(height),
+                        "weight": float(weight),
+                        "goal": goal,
+                        "created": today().isoformat(),
+                        "weights": [{"date": today().isoformat(), "weight": float(weight)}],
+                        "daily": {},
+                    }
+                    save_users(users)
+                    st.session_state.username = key
+                    st.rerun()
 
-# Topbar
-st.markdown(f"""<div class="topbar"><div><b style="font-size:20px;">✨ يومك</b> <span style="color:#94A3B8;">| {DAY_AR} - {DATE_STR}</span></div><div><b>👋 أهلاً {name}</b> &nbsp; <span style="background:#312E81; padding:6px 12px; border-radius:20px;">🎯 {goal}</span></div></div>""", unsafe_allow_html=True)
 
-# Hero Row - مرتب ب 3 اعمدة مو فوق بعض
-h1,h2,h3 = st.columns([1.4,1,1])
-with h1:
-    st.markdown(f"""<div class="hero" style="text-align:right; margin:0;"><div style="font-size:16px; opacity:0.9;">📅 اليوم {DAY_AR}</div><div style="font-size:28px; font-weight:900; margin:8px 0;">جاهز ليومك يا {name}؟ 🔥</div><div style="opacity:0.9;">{random.choice(QUOTES)}</div></div>""", unsafe_allow_html=True)
-with h2:
-    st.markdown(f"""<div class="glass" style="margin:0;"><div style="color:#94A3B8;">وزنك الحالي</div><div style="font-size:32px; font-weight:900; color:#FBBF24;">{weight} كجم</div><div style="color:#94A3B8;">المثالي: {ideal_min} - {ideal_max}</div></div>""", unsafe_allow_html=True)
-with h3:
-    st.markdown(f"""<div class="glass" style="margin:0;"><div style="color:#94A3B8;">سعرات اليوم</div><div style="font-size:32px; font-weight:900;">{cal}</div><div style="color:#94A3B8;">BMI: {bmi} • تقدم {progress}%</div><div class="progress-wrap" style="margin-top:10px;"><div class="progress-fill" style="width:{progress}%"></div></div></div>""", unsafe_allow_html=True)
+# ----------------------------------------------------------------------------
+# الصفحة الرئيسية
+# ----------------------------------------------------------------------------
+def home_header(u, c):
+    d = today()
+    render(
+        f'<div class="hero"><div class="day">{DAYS[d.weekday()]}</div>'
+        f'<div class="date">{d.day} {MONTHS[d.month - 1]} {d.year}</div>'
+        f'<div class="hello">هلا فيك يا {escape(u["name"])} 👋</div></div>'
+    )
 
-# Tabs - مرتبة
-tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏋️ تماريني","🍽️ أكلي","💧 موية ونوم","📈 تقدمي","👤 حسابي"])
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        card("وزنك الحالي", f'{u["weight"]:.1f} كجم', GOAL_LABELS[u["goal"]])
+    with c2:
+        card("مؤشر كتلة الجسم BMI", f'{c["bmi"]:.1f}', bmi_label(c["bmi"]))
+    with c3:
+        card("الوزن المثالي", f'{c["lo"]:.0f} - {c["hi"]:.0f}', "كجم")
+    with c4:
+        adj = c["adjust"]
+        note = f'{adj:+d} سعرة حسب هدفك' if adj else "بدون زيادة أو نقصان"
+        card("سعراتك اليومية", f'{c["target"]:,.0f}', "سعرة", note)
 
-with tab1:
-    left, right = st.columns([1.6,1])
+    weights = u.get("weights") or [{"weight": u["weight"]}]
+    pct = ideal_progress(weights[0]["weight"], u["weight"], c["lo"], c["hi"]) * 100
+    gap = dist_to_range(u["weight"], c["lo"], c["hi"])
+    if gap == 0:
+        msg = "🎉 وزنك داخل المدى المثالي"
+    elif u["weight"] < c["lo"]:
+        msg = f"باقي {gap:.1f} كجم وتوصل للمدى المثالي (زيادة)"
+    else:
+        msg = f"باقي {gap:.1f} كجم وتوصل للمدى المثالي (نقصان)"
+    render(
+        f'<div class="card"><div class="label">قربك من الوزن المثالي</div>'
+        f'<div class="big">{pct:.0f}%</div>{bar(pct)}<div class="sub">{msg}</div></div>'
+    )
+
+
+# ----------------------------------------------------------------------------
+# الأقسام الخمسة
+# ----------------------------------------------------------------------------
+def tab_exercises(u):
+    title, exercises = todays_plan()
+    done = st.session_state.done
+    total = len(exercises)
+    count = sum(done)
+    pct = count / total * 100
+
+    render(
+        f'<div class="card"><div class="label">تمرين اليوم</div><h3>{title}</h3>{bar(pct)}'
+        f'<div class="sub">خلصت {count} من {total}</div></div>'
+    )
+
+    for start in range(0, total, 3):
+        cols = st.columns(3)
+        for j, col in enumerate(cols):
+            i = start + j
+            if i >= total:
+                break
+            name, rounds, reps, muscle = exercises[i]
+            is_done = done[i]
+            cls = "done" if is_done else ""
+            mark = "✅ " if is_done else ""
+            with col:
+                render(
+                    f'<div class="card {cls}"><div class="label">العضلة: {muscle}</div>'
+                    f'<h4>{mark}{name}</h4>'
+                    f'<div class="sub">{rounds_text(rounds)} × {reps}</div></div>'
+                )
+                st.button(
+                    "✅ تم" if is_done else "خلصته",
+                    key=f"ex_{i}",
+                    on_click=toggle_ex,
+                    args=(i,),
+                )
+
+    saved = u.get("daily", {}).get(today().isoformat(), {}).get("done")
+    s1, s2 = st.columns([1, 2])
+    with s1:
+        if st.button("💾 حفظ تمارين اليوم", key="save_ex"):
+            save_daily(done=list(done))
+            st.toast("انحفظت تمارين اليوم ✅")
+            saved = list(done)
+    with s2:
+        if saved != list(done):
+            st.caption("فيه تغييرات ما انحفظت لسه")
+        else:
+            st.caption("تمارين اليوم محفوظة")
+
+
+def tab_meals(u, c):
+    goal = u["goal"]
+    target = c["target"]
+    extra = ""
+    if goal == "لياقة":
+        extra = f' هدفك من البروتين تقريباً {u["weight"] * 2:.0f} جم باليوم.'
+    render(
+        f'<div class="card"><div class="label">أكلك لهدف: {GOAL_LABELS[goal]}</div>'
+        f'<h3>{MEAL_INTRO[goal]}</h3>'
+        f'<div class="sub">المجموع: {target:,.0f} سعرة باليوم</div>'
+        f'<div class="note">الكميات تقريبية، عدّل الحصة عشان تقرب من سعرات كل وجبة.{extra}</div></div>'
+    )
+    meals = MEALS[goal]
+    for start in range(0, 5, 3):
+        cols = st.columns(3)
+        for j, col in enumerate(cols):
+            i = start + j
+            if i >= 5:
+                break
+            meal_name, share = MEAL_SPLIT[i]
+            kcal = int(round(target * share / 10) * 10)
+            with col:
+                card(meal_name, f"{kcal} سعرة", "", meals[i])
+
+
+def tab_water_sleep():
+    left, right = st.columns(2)
+
     with left:
-        st.markdown(f"### 🏋️ تمارين {DAY_AR}")
-        todays = WORKOUTS.get(DAY_AR, WORKOUTS["السبت"])
-        for i,(emoji,ex,reps,muscle,level) in enumerate(todays):
-            done = i in st.session_state.done
-            cA,cB,cC = st.columns([0.6,2,1])
-            with cA: st.markdown(f"<div style='font-size:28px; text-align:center;'>{emoji}</div>", unsafe_allow_html=True)
-            with cB: st.markdown(f"<div style='background:white; color:#111; padding:12px; border-radius:16px;'><b>{'✅ ' if done else ''}{ex}</b><br><span style='color:#666; font-size:13px;'>{reps} • {muscle}</span></div>", unsafe_allow_html=True)
-            with cC:
-                if st.button("✅ تم" if done else "خلصته", key=f"w{i}"):
-                    st.session_state.done.remove(i) if done else st.session_state.done.add(i); st.rerun()
+        water = st.session_state.water
+        cups = "".join(
+            f'<span style="opacity:{1 if k < water else .18}">🥛</span>'
+            for k in range(WATER_GOAL)
+        )
+        cls = "good" if water >= WATER_GOAL else ""
+        sub = "🎉 كملت هدف الموية" if water >= WATER_GOAL else "اشرب موية، جسمك يحتاجها"
+        render(
+            f'<div class="card {cls}"><div class="label">عداد الموية</div>'
+            f'<div class="big">{water} / {WATER_GOAL} أكواب</div>'
+            f'<div class="cups">{cups}</div><div class="sub">{sub}</div></div>'
+        )
+        b1, b2 = st.columns(2)
+        with b1:
+            st.button("➕ كوب", key="w_plus", on_click=water_change, args=(1,))
+        with b2:
+            st.button("➖ كوب", key="w_minus", on_click=water_change, args=(-1,))
+
     with right:
-        st.markdown(f"""<div class="glass-white"><h3 style="text-align:center;">🎯 إنجاز اليوم</h3><div style="font-size:42px; text-align:center;">{len(st.session_state.done)}/{len(todays)}</div><div style="text-align:center; color:#666;">تمرين مكتمل</div><div class="progress-wrap" style="margin:14px 0;"><div class="progress-fill" style="width:{int(len(st.session_state.done)/len(todays)*100)}%"></div></div></div>""", unsafe_allow_html=True)
-        if st.button("💾 حفظ تمارين اليوم", use_container_width=True):
-            my_data["workouts"].append({"date":str(date.today()),"day":DAY_AR,"count":len(st.session_state.done)}); all_data[st.session_state.user]=my_data; save_json(DATA_FILE,all_data); st.success("تم الحفظ 💪")
-        st.markdown("<div class='glass'><b>💡 نصيحة المدرب</b><br>سخن 3 دقائق قبل التمرين، واشرب موية بين كل جولة</div>", unsafe_allow_html=True)
+        render('<div class="card"><div class="label">نومك</div><h3>كم ساعة نمت؟</h3></div>')
+        st.slider(
+            "ساعات النوم", min_value=0.0, max_value=12.0, step=0.5,
+            key="sleep", on_change=sleep_changed,
+        )
+        hours = st.session_state.sleep
+        if hours < 7:
+            card("", f"{hours:g} ساعة", "نومك قليل", "حاول تنام 7 إلى 9 ساعات.", "warn")
+        elif hours >= 8:
+            card("", f"{hours:g} ساعة", "نومك ممتاز 🌙", "كمّل على كذا.", "good")
+        else:
+            card("", f"{hours:g} ساعة", "نومك مقبول", "قرّب من 8 ساعات عشان يكون ممتاز.")
 
-with tab2:
-    st.markdown(f"### 🍽️ أكل اليوم - {goal}")
-    m1,m2,m3 = st.columns(3)
-    cols = [m1,m2,m3,m1,m2]
-    for idx,(title,desc,calo,cls) in enumerate(MEALS[goal]):
-        with cols[idx]:
-            st.markdown(f"""<div class="meal {cls}"><div style="font-weight:800; font-size:16px;">{title}</div><div style="margin:8px 0; color:#333;">{desc}</div><div style="background:#FEF3C7; display:inline-block; padding:4px 10px; border-radius:20px; font-weight:800; font-size:13px;">🔥 {calo}</div></div>""", unsafe_allow_html=True)
-    b1,b2 = st.columns(2)
-    with b1:
-        if st.button("✅ أكلت وجباتي اليوم", use_container_width=True): st.balloons(); st.success("عافية! 👏")
-    with b2:
-        if st.button("💡 بديل صحي", use_container_width=True): st.info("بدل المشروبات الغازية بموية + ليمون 🍋")
 
-with tab3:
-    w1,w2 = st.columns(2)
+def tab_progress(u, c):
+    weights = sorted(u.get("weights", []), key=lambda e: e["date"])
+    df = pd.DataFrame(weights)
+    df["date"] = pd.to_datetime(df["date"])
+
+    first, last = weights[0]["weight"], weights[-1]["weight"]
+    diff = last - first
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        card("أول وزن", f"{first:.1f} كجم")
+    with c2:
+        card("وزنك الحالي", f"{last:.1f} كجم")
+    with c3:
+        card("التغيّر", f"{diff:+.1f} كجم", f"من أول يوم سجّلت فيه")
+
+    band = pd.DataFrame({"y": [c["lo"], c["hi"]]})
+    y_axis = alt.Y("weight:Q", title="الوزن (كجم)", scale=alt.Scale(zero=False))
+    line = (
+        alt.Chart(df)
+        .mark_line(point=True, color="#8B5CF6", strokeWidth=3)
+        .encode(
+            x=alt.X("date:T", title="التاريخ", axis=alt.Axis(format="%d/%m")),
+            y=y_axis,
+            tooltip=[
+                alt.Tooltip("date:T", title="التاريخ", format="%Y-%m-%d"),
+                alt.Tooltip("weight:Q", title="الوزن", format=".1f"),
+            ],
+        )
+    )
+    rules = (
+        alt.Chart(band)
+        .mark_rule(color="#F5C451", strokeDash=[6, 4], strokeWidth=2)
+        .encode(y=alt.Y("y:Q", scale=alt.Scale(zero=False)))
+    )
+    chart = alt.layer(rules, line).properties(height=340, padding=16).configure(background="#ffffff")
+    st.altair_chart(chart, theme=None)
+    st.caption("الخط الذهبي المتقطع يمثل حدود الوزن المثالي لطولك.")
+
+    render('<div class="card"><div class="label">وزن جديد</div><h4>سجّل وزنك اليوم</h4></div>')
+    key = "new_weight"
+    w1, w2 = st.columns([3, 1])
     with w1:
-        st.markdown(f"""<div class="glass-white"><h3 style="text-align:center;">💧 الموية</h3><div style="font-size:42px; text-align:center;">{st.session_state.water} / 8 💧</div><div style="text-align:center; color:#666;">كوب اليوم</div></div>""", unsafe_allow_html=True)
-        a,b = st.columns(2)
-        with a:
-            if st.button("➕ كوب 💧", use_container_width=True): st.session_state.water=min(12,st.session_state.water+1); st.rerun()
-        with b:
-            if st.button("➖ نقص", use_container_width=True): st.session_state.water=max(0,st.session_state.water-1); st.rerun()
+        st.number_input(
+            "الوزن الجديد (كجم)", min_value=30.0, max_value=300.0,
+            value=float(u["weight"]), step=0.1, format="%.1f",
+            key=key, label_visibility="collapsed",
+        )
     with w2:
-        st.markdown("<div class='glass-white'><h3 style='text-align:center;'>😴 النوم</h3></div>", unsafe_allow_html=True)
-        sleep = st.slider("كم نمت أمس؟",4,12,8)
-        if sleep>=8: st.success("نومك ممتاز 👑")
-        elif sleep>=7: st.info("نومك جيد، حاول تزيد ساعة")
-        else: st.warning("نومك قليل! حاول تنام 8-10 ساعات")
-        st.markdown("<div class='glass'><b>🕌 صلواتك</b><br>الفجر • الظهر • العصر • المغرب • العشاء<br>حسب توقيت مكة المكرمة</div>", unsafe_allow_html=True)
+        st.button("تحديث الوزن", key="upd_w", on_click=add_weight, args=(key,))
 
-with tab4:
-    t1,t2 = st.columns(2)
+
+def tab_account(u):
+    c1, c2, c3, c4, c5 = st.columns(5)
+    with c1:
+        card("الاسم", escape(u["name"]))
+    with c2:
+        card("العمر", f'{u["age"]} سنة')
+    with c3:
+        card("الطول", f'{u["height"]:.0f} سم')
+    with c4:
+        card("الوزن", f'{u["weight"]:.1f} كجم')
+    with c5:
+        card("الهدف", GOAL_LABELS[u["goal"]])
+
+    render('<div class="card"><div class="label">إعدادات</div><h4>غيّر هدفك</h4></div>')
+    g1, g2, g3 = st.columns([3, 1, 1])
+    with g1:
+        st.selectbox(
+            "الهدف", GOALS, index=GOALS.index(u["goal"]),
+            format_func=lambda g: GOAL_LABELS[g],
+            key="goal_sel", label_visibility="collapsed",
+        )
+    with g2:
+        st.button("حفظ الهدف", key="save_goal", on_click=change_goal)
+    with g3:
+        st.button("🚪 تسجيل خروج", key="logout", on_click=logout)
+
+
+# ----------------------------------------------------------------------------
+# التشغيل
+# ----------------------------------------------------------------------------
+def main():
+    st.set_page_config(page_title="يومك | YOMAK", page_icon="🌙", layout="wide")
+    inject_css()
+
+    users = load_users()
+    username = st.session_state.get("username")
+    if not username or username not in users:
+        st.session_state.pop("username", None)
+        login_page(users)
+        return
+
+    u = users[username]
+    ensure_day_state(username, u)
+    c = calc(u)
+
+    home_header(u, c)
+
+    t1, t2, t3, t4, t5 = st.tabs(["🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "👤 حسابي"])
     with t1:
-        st.markdown("### 📈 وزنـك عبر الوقت")
-        weights = user.get("weights",[])
-        if weights: st.line_chart([x["w"] for x in weights])
-        else: st.info("لا يوجد بيانات بعد")
+        tab_exercises(u)
     with t2:
-        st.markdown("### 🎯 تحديث وزني")
-        new_w = st.number_input("وزنك الجديد ⚖️",20,150,weight)
-        if st.button("تحديث وزني 📝", use_container_width=True):
-            user["weight"]=new_w; user["weights"].append({"date":str(date.today()),"w":new_w}); save_json(USERS_FILE,users); st.success("تم!"); st.rerun()
-        st.markdown(f"<div class='glass'>سجل تمارينك: <b>{len(my_data.get('workouts',[]))} يوم</b><br>وزنك الأول: <b>{weights[0]['w'] if weights else weight} كجم</b><br>الفرق: <b>{round(weight-(weights[0]['w'] if weights else weight),1)} كجم</b></div>", unsafe_allow_html=True)
+        tab_meals(u, c)
+    with t3:
+        tab_water_sleep()
+    with t4:
+        tab_progress(u, c)
+    with t5:
+        tab_account(u)
 
-with tab5:
-    p1,p2 = st.columns([1,1])
-    with p1:
-        st.markdown(f"""<div class="glass-white"><div style="font-size:50px; text-align:center;">👤</div><h3 style="text-align:center;">{name}</h3><div style="text-align:center; color:#666;">@{st.session_state.user} • عضو من {user.get('created','-')}</div><hr>العمر: {age} • الطول: {height} سم • الوزن: {weight} كجم<br>الهدف: {goal}<br>BMI: {bmi}</div>""", unsafe_allow_html=True)
-    with p2:
-        st.markdown("### ⚙️ إعدادات")
-        new_goal = st.selectbox("غير هدفك", list(MEALS.keys()), index=list(MEALS.keys()).index(goal))
-        if st.button("حفظ هدفي 🎯", use_container_width=True):
-            user["goal"]=new_goal; save_json(USERS_FILE,users); st.success("تم!"); st.rerun()
-        st.markdown("<br>", unsafe_allow_html=True)
-        if st.button("🚪 تسجيل خروج", use_container_width=True):
-            st.session_state.user=None; st.rerun()
 
-st.markdown("<div style='text-align:center; color:#64748B; margin-top:30px;'>✨ YOMAK - يومك | صُنع بحب 💙</div>", unsafe_allow_html=True)
+main()
