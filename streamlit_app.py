@@ -5,7 +5,10 @@
 التشغيل:  streamlit run app.py
 """
 
+import base64
 import hashlib
+import math
+from functools import lru_cache
 import hmac
 import json
 import os
@@ -201,6 +204,7 @@ def rounds_text(r):
 # ----------------------------------------------------------------------------
 # الأكل
 # ----------------------------------------------------------------------------
+MEAL_KEYS = ["breakfast", "snack", "lunch", "snack", "dinner"]
 MEAL_ICONS = ["🍳", "🍎", "🍛", "🥜", "🌙"]
 MEAL_SPLIT = [("فطور", 0.25), ("سناك", 0.10), ("غداء", 0.30), ("سناك", 0.10), ("عشاء", 0.25)]
 
@@ -294,6 +298,46 @@ div[data-testid="stSlider"] label{direction:rtl;}
 .cups{font-size:1.8rem;letter-spacing:2px;margin:8px 0;}
 .cups span{display:inline-block;}
 div[data-testid="stArrowVegaLiteChart"],div[data-testid="stVegaLiteChart"]{border-radius:28px;overflow:hidden;border:1px solid rgba(245,196,81,.28);}
+"""
+
+CSS += """
+.stApp{background:radial-gradient(900px 500px at 100% 0%,rgba(139,92,246,.22),transparent 60%),#08070d;}
+section[data-testid="stSidebar"]{background:#0e0b17;border-inline-end:1px solid rgba(245,196,81,.25);}
+.sb-brand{font-size:2.8rem;font-weight:900;text-align:center;line-height:1.1;background:linear-gradient(90deg,#F5C451,#EC4899);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.sb-brand small{display:block;font-size:.75rem;letter-spacing:.5em;-webkit-text-fill-color:#F5C451;}
+.sb-user{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.06);border-radius:20px;padding:12px;margin:16px 0;color:#fff;}
+.sb-user span{color:#F5C451;font-size:.85rem;}
+.av{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.3rem;background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff;}
+section[data-testid="stSidebar"] div[role="radiogroup"]{gap:6px;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label{width:100%;padding:12px 16px;border-radius:16px;cursor:pointer;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label>div:first-child{display:none;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover{background:rgba(255,255,255,.07);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked){background:linear-gradient(135deg,#8B5CF6,#EC4899);box-shadow:0 8px 22px rgba(236,72,153,.35);}
+section[data-testid="stSidebar"] div[role="radiogroup"] label p{font-size:1.05rem;font-weight:700;color:#fff !important;}
+.banner{position:relative;overflow:hidden;min-height:250px;border-radius:32px;background-size:cover;background-position:center;display:flex;align-items:center;padding:20px 38px;margin-bottom:22px;border:1px solid rgba(245,196,81,.35);box-shadow:0 24px 60px rgba(139,92,246,.35);}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(5,4,9,.75),transparent 75%);}
+.banner .hero{position:relative;z-index:1;}
+.tile{position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:14px;min-height:138px;box-shadow:0 14px 34px rgba(0,0,0,.45);}
+.tile,.tile *{color:#fff;}
+.tile .ico{position:absolute;left:14px;top:6px;font-size:3.2rem;opacity:.28;}
+.tile .tl{font-weight:600;opacity:.92;}
+.tile .tv{font-size:2rem;font-weight:900;line-height:1.35;}
+.tile .ts{font-weight:700;font-size:.95rem;opacity:.95;}
+.t1{background:linear-gradient(135deg,#7C3AED,#A78BFA);}
+.t2{background:linear-gradient(135deg,#DB2777,#F472B6);}
+.t3{background:linear-gradient(135deg,#D9A21B,#F5C451);}
+.t3,.t3 *{color:#2a1a00;}
+.t4{background:linear-gradient(135deg,#1f1b3a,#4c3a8a);}
+.pcard{position:relative;background:#fff;border-radius:26px;overflow:hidden;margin-bottom:8px;box-shadow:0 16px 40px rgba(0,0,0,.5);}
+.pcard,.pcard *{color:#1b1530;}
+.pcard .pic{display:block;width:100%;height:140px;object-fit:cover;}
+.pcard .pb{padding:14px 18px 16px;}
+.pcard h4{margin:0 0 4px;font-weight:800;font-size:1.1rem;}
+.pcard .ps{color:#DB2777;font-weight:800;}
+.pcard .pn{color:#6b6480;font-size:.9rem;margin-top:4px;line-height:1.7;}
+.pcard.done{box-shadow:0 0 0 3px #F5C451,0 0 36px rgba(245,196,81,.45);}
+.pcard .tick{position:absolute;top:10px;left:10px;z-index:2;font-size:1.5rem;background:#fff;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.stitle{font-size:1.5rem;font-weight:900;color:#fff;margin:20px 0 12px;padding-inline-start:14px;border-inline-start:5px solid #F5C451;}
 """
 
 
@@ -529,11 +573,8 @@ def tab_exercises(u):
             cls = "done" if is_done else ""
             mark = "✅ " if is_done else ""
             with col:
-                render(
-                    f'<div class="card {cls}"><div class="label">💪 {muscle}</div>'
-                    f'<h4>{mark}{name}</h4>'
-                    f'<div class="sub">{rounds_text(rounds)} × {reps}</div></div>'
-                )
+                pcard(img(name, ex_emoji(name, muscle), i), name,
+                      f"{rounds_text(rounds)} × {reps}", f"💪 {muscle}", is_done)
                 st.button(
                     "✅ تم" if is_done else "خلصته",
                     key=f"ex_{i}",
@@ -577,7 +618,7 @@ def tab_meals(u, c):
             meal_name, share = MEAL_SPLIT[i]
             kcal = int(round(target * share / 10) * 10)
             with col:
-                card(f"{MEAL_ICONS[i]} {meal_name}", f"{kcal} سعرة", "", meals[i])
+                pcard(img(MEAL_KEYS[i], MEAL_ICONS[i], i), f"{meal_name} · {kcal} سعرة", "", meals[i])
 
 
 def tab_water_sleep():
@@ -622,15 +663,7 @@ def tab_progress(u, c):
     df = pd.DataFrame(weights)
     df["date"] = pd.to_datetime(df["date"])
 
-    first, last = weights[0]["weight"], weights[-1]["weight"]
-    diff = last - first
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        card("أول وزن", f"{first:.1f} كجم")
-    with c2:
-        card("وزنك الحالي", f"{last:.1f} كجم")
-    with c3:
-        card("التغيّر", f"{diff:+.1f} كجم", f"من أول يوم سجّلت فيه")
+    report_tiles(u, c)
 
     band = pd.DataFrame({"y": [c["lo"], c["hi"]]})
     y_axis = alt.Y("weight:Q", title="الوزن (كجم)", scale=alt.Scale(zero=False))
@@ -698,8 +731,151 @@ def tab_account(u):
 # ----------------------------------------------------------------------------
 # التشغيل
 # ----------------------------------------------------------------------------
+
+
+PAGES = ["🏠 الرئيسية", "🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "👤 حسابي"]
+IMG_DIR = Path(__file__).resolve().parent / "images"
+PALETTES = [("#7C3AED", "#EC4899"), ("#EC4899", "#F5C451"), ("#4F46E5", "#8B5CF6"),
+            ("#F59E0B", "#EC4899"), ("#0EA5E9", "#8B5CF6")]
+EX_EMOJI = [("صدر", "🏋️"), ("ظهر", "🚣"), ("سحب", "🚣"), ("تجديف", "🚣"), ("بطن", "🔥"), ("بلانك", "🔥"),
+            ("أكتاف", "🤸"), ("كتف", "🤸"), ("بايسبس", "💪"), ("ترايسبس", "💪"), ("ديبس", "💪"),
+            ("يوغا", "🧘"), ("تمدد", "🧘"), ("مشي", "🚶"), ("جري", "🏃"), ("نط", "🏃"),
+            ("بيربي", "⚡"), ("سكوات", "🦵"), ("أرجل", "🦵"), ("سمانة", "🦵"), ("لونجز", "🦵")]
+
+
+def ex_emoji(name, muscle):
+    text = f"{name} {muscle}"
+    return next((e for k, e in EX_EMOJI if k in text), "🏋️")
+
+
+def b64(data):
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    return base64.b64encode(data).decode()
+
+
+def art(emoji, c1, c2, wide=False):
+    w, h, size = (1200, 320, 190) if wide else (400, 220, 110)
+    row = emoji if not wide else "  ".join(emoji)
+    x = 260 if wide else 200
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">'
+        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c1}"/>'
+        f'<stop offset="1" stop-color="{c2}"/></linearGradient></defs>'
+        f'<rect width="{w}" height="{h}" fill="url(#g)"/>'
+        f'<circle cx="{w - 70}" cy="40" r="{h // 2}" fill="#fff" opacity=".13"/>'
+        f'<circle cx="60" cy="{h}" r="{h // 2.4:.0f}" fill="#000" opacity=".2"/>'
+        f'<text x="{x}" y="{h // 2 + size // 3}" font-size="{size}" text-anchor="middle">{row}</text></svg>'
+    )
+    return "data:image/svg+xml;base64," + b64(svg)
+
+
+@lru_cache(maxsize=64)
+def photo(name):
+    """لو حطيت صورة باسم التمرين أو الوجبة داخل مجلد images يستخدمها التطبيق."""
+    for ext in ("jpg", "jpeg", "png", "webp"):
+        f = IMG_DIR / f"{name}.{ext}"
+        if f.exists():
+            mime = "jpeg" if ext in ("jpg", "jpeg") else ext
+            return f"data:image/{mime};base64," + b64(f.read_bytes())
+    return None
+
+
+def img(key, emoji, idx):
+    return photo(key) or art(emoji, *PALETTES[idx % len(PALETTES)])
+
+
+def pcard(src, title, sub="", note="", done=False):
+    tick = '<div class="tick">✅</div>' if done else ""
+    render(
+        f'<div class="pcard {"done" if done else ""}">{tick}<img class="pic" src="{src}">'
+        f'<div class="pb"><h4>{title}</h4><div class="ps">{sub}</div><div class="pn">{note}</div></div></div>'
+    )
+
+
+def tile(label, value, sub, cls, icon):
+    render(
+        f'<div class="tile {cls}"><div class="ico">{icon}</div><div class="tl">{label}</div>'
+        f'<div class="tv">{value}</div><div class="ts">{sub}</div></div>'
+    )
+
+
+def stitle(text):
+    render(f'<div class="stitle">{text}</div>')
+
+
+def weight_report(u, c):
+    """يحسب تلقائياً كم وصلت: التغيّر من أول وزن، الباقي للمثالي، والنسبة والمدة."""
+    ws = sorted(u.get("weights", []), key=lambda e: e["date"])
+    start = ws[0]["weight"] if ws else u["weight"]
+    cur = u["weight"]
+    left = dist_to_range(cur, c["lo"], c["hi"])
+    return {
+        "start": start, "cur": cur, "change": cur - start, "left": left,
+        "pct": ideal_progress(start, cur, c["lo"], c["hi"]) * 100,
+        "weeks": math.ceil(left / 0.5) if left else 0,
+    }
+
+
+def report_tiles(u, c):
+    r = weight_report(u, c)
+    ch = r["change"]
+    if abs(ch) < 0.05:
+        moved = "ما تغيّر وزنك"
+    else:
+        moved = f'{"نزلت" if ch < 0 else "زدت"} {abs(ch):.1f} كجم'
+    if r["left"] == 0:
+        left_v, left_s = "وصلت! 🎉", "وزنك داخل المدى المثالي"
+    else:
+        left_v = f'{r["left"]:.1f} كجم'
+        left_s = "تحتاج زيادة" if r["cur"] < c["lo"] else "تحتاج نقصان"
+    t = st.columns(4)
+    with t[0]:
+        tile("وصلت لين الحين", moved, f'من {r["start"]:.1f} إلى {r["cur"]:.1f} كجم', "t1", "🏁")
+    with t[1]:
+        tile("قربك من المثالي", f'{r["pct"]:.0f}%', "محسوب تلقائياً من أوزانك", "t2", "🎯")
+    with t[2]:
+        tile("الباقي للمثالي", left_v, left_s, "t3", "📍")
+    with t[3]:
+        weeks = f'{r["weeks"]} أسبوع' if r["weeks"] else "—"
+        tile("الوقت المتوقع", weeks, "بمعدل نص كيلو بالأسبوع", "t4", "⏳")
+
+
+def page_home(u, c):
+    d = today()
+    src = photo("hero") or art(["🏋️", "🥗", "💧", "🌙"], "#4C1D95", "#BE185D", wide=True)
+    render(
+        f'<div class="banner" style="background-image:url({src})"><div class="hero">'
+        f'<div class="chip">YOMAK · يومك</div><div class="day">{DAYS[d.weekday()]}</div>'
+        f'<div class="date">{d.day} {MONTHS[d.month - 1]} {d.year}</div>'
+        f'<div class="hello">هلا فيك يا {escape(u["name"])} 👋</div></div></div>'
+    )
+    t = st.columns(4)
+    adj = c["adjust"]
+    with t[0]:
+        tile("وزنك الحالي", f'{u["weight"]:.1f} كجم', GOAL_LABELS[u["goal"]], "t1", "⚖️")
+    with t[1]:
+        tile("مؤشر BMI", f'{c["bmi"]:.1f}', bmi_label(c["bmi"]), "t2", "❤️")
+    with t[2]:
+        tile("الوزن المثالي", f'{c["lo"]:.0f}-{c["hi"]:.0f}', "كجم", "t3", "🎯")
+    with t[3]:
+        tile("سعراتك اليومية", f'{c["target"]:,.0f}',
+             f"{adj:+d} حسب هدفك" if adj else "بدون زيادة أو نقصان", "t4", "🔥")
+    stitle("وصلت كم؟")
+    report_tiles(u, c)
+    r = weight_report(u, c)
+    msg = "🎉 وزنك داخل المدى المثالي" if r["left"] == 0 else f'باقي {r["left"]:.1f} كجم وتوصل'
+    render(
+        f'<div class="card"><div class="feature"><div class="ring" style="--p:{r["pct"]:.0f}">'
+        f'<span>{r["pct"]:.0f}%</span></div><div><div class="label">قربك من الوزن المثالي</div>'
+        f'<h3>{msg}</h3><div class="note">المدى المثالي لطولك: {c["lo"]:.0f} إلى {c["hi"]:.0f} كجم</div>'
+        f'</div></div></div>'
+    )
+
+
 def main():
-    st.set_page_config(page_title="يومك | YOMAK", page_icon="🌙", layout="wide")
+    st.set_page_config(page_title="يومك | YOMAK", page_icon="🌙", layout="wide",
+                       initial_sidebar_state="expanded")
     inject_css()
 
     users = load_users()
@@ -713,18 +889,27 @@ def main():
     ensure_day_state(username, u)
     c = calc(u)
 
-    home_header(u, c)
+    with st.sidebar:
+        render(f'<div class="sb-brand">يومك<small>YOMAK</small></div>')
+        render(
+            f'<div class="sb-user"><div class="av">{escape(u["name"][:1])}</div>'
+            f'<div><b>{escape(u["name"])}</b><br><span>{GOAL_LABELS[u["goal"]]}</span></div></div>'
+        )
+        page = st.radio("القائمة", PAGES, key="page", label_visibility="collapsed")
+        st.button("🚪 تسجيل خروج", key="logout_sb", on_click=logout)
 
-    t1, t2, t3, t4, t5 = st.tabs(["🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "👤 حسابي"])
-    with t1:
+    stitle(page[2:].strip()) if page != PAGES[0] else None
+    if page == PAGES[0]:
+        page_home(u, c)
+    elif page == PAGES[1]:
         tab_exercises(u)
-    with t2:
+    elif page == PAGES[2]:
         tab_meals(u, c)
-    with t3:
+    elif page == PAGES[3]:
         tab_water_sleep()
-    with t4:
+    elif page == PAGES[4]:
         tab_progress(u, c)
-    with t5:
+    else:
         tab_account(u)
 
 
