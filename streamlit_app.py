@@ -16,7 +16,7 @@ import re
 import secrets
 import shutil
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from html import escape
 from pathlib import Path
 
@@ -340,6 +340,32 @@ section[data-testid="stSidebar"] div[role="radiogroup"] label p{font-size:1.05re
 .stitle{font-size:1.5rem;font-weight:900;color:#fff;margin:20px 0 12px;padding-inline-start:14px;border-inline-start:5px solid #F5C451;}
 """
 
+CSS += """
+.stApp::before{content:"";position:fixed;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(236,72,153,.2),transparent 70%);top:50%;left:-140px;pointer-events:none;}
+.stApp::after{content:"";position:fixed;width:280px;height:280px;border:1px solid rgba(245,196,81,.18);border-radius:48px;transform:rotate(45deg);right:5%;bottom:6%;pointer-events:none;}
+.stitle::after{content:"◆";color:#F5C451;margin-inline-start:12px;font-size:.7rem;}
+.tile::after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);right:-34px;bottom:-48px;}
+.banner::before{content:"";position:absolute;width:300px;height:300px;border:2px solid rgba(245,196,81,.5);border-radius:50%;left:-70px;top:-90px;z-index:1;}
+.pcard,.tile{transition:transform .2s;}
+.pcard:hover,.tile:hover{transform:translateY(-4px);}
+.quote{position:relative;border-radius:26px;padding:22px 28px;margin-bottom:18px;background:linear-gradient(135deg,rgba(139,92,246,.38),rgba(236,72,153,.26));border:1px solid rgba(245,196,81,.4);color:#fff;font-size:1.25rem;font-weight:700;line-height:1.8;}
+.quote::before{content:"❝";position:absolute;top:-8px;inset-inline-end:20px;font-size:3.4rem;color:#F5C451;opacity:.75;}
+.ring.sm{width:108px;height:108px;}
+.ring.sm::before{inset:10px;}
+.ring.sm span{font-size:1.25rem;}
+.mini{display:flex;align-items:center;gap:16px;}
+.scale{position:relative;direction:ltr;height:16px;border-radius:99px;margin:38px 0 8px;background:linear-gradient(90deg,#38BDF8 0 14%,#34D399 14% 40%,#F5C451 40% 60%,#EC4899 60% 100%);}
+.scale i{position:absolute;top:-30px;transform:translateX(-50%);font-style:normal;font-size:1.5rem;}
+.scale-l{display:flex;justify-content:space-between;direction:ltr;color:#bdb2d9;font-size:.82rem;}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:14px;}
+.bd{border-radius:22px;padding:16px 10px;text-align:center;color:#fff;background:linear-gradient(160deg,rgba(245,196,81,.22),rgba(236,72,153,.1));border:1px solid rgba(245,196,81,.55);box-shadow:0 0 26px rgba(245,196,81,.16);}
+.bd .e{font-size:2.4rem;}
+.bd b{display:block;margin-top:4px;}
+.bd.lock{opacity:.35;filter:grayscale(1);box-shadow:none;border-color:rgba(255,255,255,.2);}
+.lvl{color:#fff;margin:0 0 16px;font-weight:700;}
+.lvl small{color:#F5C451;}
+"""
+
 
 def render(markup):
     """يعرض HTML بعد حذف الأسطر الفاضية (عشان ماركداون ما يخرب الكود)."""
@@ -588,6 +614,8 @@ def tab_exercises(u):
         if st.button("💾 حفظ تمارين اليوم", key="save_ex"):
             save_daily(done=list(done))
             st.toast("انحفظت تمارين اليوم ✅")
+            if all(done):
+                st.balloons()
             saved = list(done)
     with s2:
         if saved != list(done):
@@ -608,6 +636,7 @@ def tab_meals(u, c):
         f'<div class="sub">المجموع: {target:,.0f} سعرة باليوم</div>'
         f'<div class="note">الكميات تقريبية، عدّل الحصة عشان تقرب من سعرات كل وجبة.{extra}</div></div>'
     )
+    macro_tiles(u, c)
     meals = MEALS[goal]
     for start in range(0, 5, 3):
         cols = st.columns(3)
@@ -622,6 +651,7 @@ def tab_meals(u, c):
 
 
 def tab_water_sleep():
+    water_tip()
     left, right = st.columns(2)
 
     with left:
@@ -733,7 +763,174 @@ def tab_account(u):
 # ----------------------------------------------------------------------------
 
 
-PAGES = ["🏠 الرئيسية", "🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "👤 حسابي"]
+QUOTES = [
+    "ابدأ من وين ما أنت، المهم تبدأ.",
+    "الجسم يسمع كل شي يقوله عقلك، فقل له: أقدر.",
+    "تعب اليوم هو فخر باچر.",
+    "ما فيه اختصار، فيه استمرار.",
+    "كل تمرين تسويه هو صوت لك مو عليك.",
+    "الانضباط هو الجسر بين الهدف والإنجاز.",
+    "خطوة صغيرة كل يوم أحسن من قفزة وحدة وتوقف.",
+]
+
+
+def quote_card():
+    q = QUOTES[today().toordinal() % len(QUOTES)]
+    render(f'<div class="quote">{q}</div>')
+
+
+def bmi_scale(bmi):
+    pos = max(0, min(100, (bmi - 15) / 25 * 100))
+    render(
+        f'<div class="card"><div class="label">مكانك على مقياس BMI</div>'
+        f'<div class="scale"><i style="left:{pos:.0f}%">📍</i></div>'
+        f'<div class="scale-l"><span>نحافة</span><span>مثالي</span><span>وزن زائد</span><span>سمنة</span></div></div>'
+    )
+
+
+def user_stats(u):
+    daily = u.get("daily", {})
+    xp = full = 0
+    for rec in daily.values():
+        done = rec.get("done", [])
+        xp += 10 * sum(done) + 5 * rec.get("water", 0)
+        if done and all(done):
+            xp += 20
+            full += 1
+        if rec.get("sleep", 0) >= 8:
+            xp += 10
+
+    def active(d):
+        r = daily.get(d.isoformat(), {})
+        return sum(r.get("done", [])) > 0 or r.get("water", 0) > 0
+
+    d = today()
+    if not active(d):
+        d -= timedelta(days=1)
+    streak = 0
+    while active(d):
+        streak += 1
+        d -= timedelta(days=1)
+    return {"xp": xp, "full": full, "streak": streak, "level": xp // 100 + 1, "into": xp % 100}
+
+
+def sidebar_level(u):
+    st_ = user_stats(u)
+    render(
+        f'<div class="lvl">المستوى {st_["level"]} <small>· 🔥 {st_["streak"]} يوم</small>'
+        f'{bar(st_["into"])}<small>{st_["into"]}/100 نقطة للمستوى الجاي</small></div>'
+    )
+
+
+def mini_ring(pct, text, label):
+    render(
+        f'<div class="card"><div class="mini"><div class="ring sm" style="--p:{pct:.0f}"><span>{text}</span></div>'
+        f'<div><b>{label}</b></div></div></div>'
+    )
+
+
+def home_extras(u):
+    stitle("يومك اليوم")
+    done = st.session_state.done
+    cols = st.columns(3)
+    with cols[0]:
+        mini_ring(sum(done) / len(done) * 100, f"{sum(done)}/{len(done)}", "تمارين اليوم")
+    with cols[1]:
+        w = st.session_state.water
+        mini_ring(w / WATER_GOAL * 100, f"{w}/{WATER_GOAL}", "أكواب الموية")
+    with cols[2]:
+        h = st.session_state.sleep
+        mini_ring(min(h / 8, 1) * 100, f"{h:g}س", "ساعات النوم")
+    stt = user_stats(u)
+    t = st.columns(3)
+    with t[0]:
+        tile("أيام متتالية", f'{stt["streak"]} يوم', "لا تكسر السلسلة", "t2", "🔥")
+    with t[1]:
+        tile("مستواك", f'المستوى {stt["level"]}', f'{stt["xp"]} نقطة', "t1", "👑")
+    with t[2]:
+        tile("تمارين كاملة", f'{stt["full"]}', "أيام خلصت فيها كل تمارينك", "t3", "🏅")
+
+
+def macro_tiles(u, c):
+    mult = {"لياقة": 2.0, "نقصان": 1.8, "زيادة": 1.6}.get(u["goal"], 1.4)
+    protein = u["weight"] * mult
+    fat = c["target"] * 0.25 / 9
+    carbs = max(0, (c["target"] - protein * 4 - fat * 9) / 4)
+    t = st.columns(3)
+    with t[0]:
+        tile("بروتين", f"{protein:.0f} جم", "للعضلات", "t1", "🥩")
+    with t[1]:
+        tile("كربوهيدرات", f"{carbs:.0f} جم", "للطاقة", "t3", "🍚")
+    with t[2]:
+        tile("دهون", f"{fat:.0f} جم", "صحية", "t2", "🥑")
+
+
+def water_tip():
+    u = load_users()[st.session_state.username]
+    liters = u["weight"] * 0.033
+    t = st.columns(2)
+    with t[0]:
+        tile("احتياجك من الموية", f"{liters:.1f} لتر", f"تقريباً {liters * 4:.0f} أكواب", "t1", "💧")
+    with t[1]:
+        tile("النوم المثالي", "7 - 9 ساعات", "عشان عضلاتك ترجع", "t4", "🌙")
+
+
+def week_chart(u, key, title, color):
+    rows = []
+    for k in range(6, -1, -1):
+        d = today() - timedelta(days=k)
+        r = u.get("daily", {}).get(d.isoformat(), {})
+        rows.append({"day": DAYS[d.weekday()], "ex": sum(r.get("done", [])), "water": r.get("water", 0)})
+    df = pd.DataFrame(rows)
+    chart = (
+        alt.Chart(df)
+        .mark_bar(cornerRadiusTopLeft=10, cornerRadiusTopRight=10, color=color, size=26)
+        .encode(x=alt.X("day:N", sort=list(df["day"]), title=None), y=alt.Y(f"{key}:Q", title=title))
+        .properties(height=240, padding=12)
+        .configure(background="#0d0919")
+        .configure_axis(labelColor="#cfc6e8", titleColor="#F5C451", gridColor="#2a2240", domainColor="#3a2f58")
+        .configure_view(strokeWidth=0)
+    )
+    st.altair_chart(chart, theme=None)
+
+
+def page_achievements(u):
+    c = calc(u)
+    stt = user_stats(u)
+    daily = u.get("daily", {}).values()
+    t = st.columns(4)
+    with t[0]:
+        tile("المستوى", f'{stt["level"]}', f'{stt["into"]}/100 للجاي', "t1", "👑")
+    with t[1]:
+        tile("أيام متتالية", f'{stt["streak"]}', "يوم نشاط", "t2", "🔥")
+    with t[2]:
+        tile("مجموع النقاط", f'{stt["xp"]}', "XP", "t3", "⭐")
+    with t[3]:
+        tile("تمارين كاملة", f'{stt["full"]}', "يوم", "t4", "🏅")
+    render(f'<div class="card"><div class="label">تقدمك للمستوى {stt["level"] + 1}</div>{bar(stt["into"])}'
+           f'<div class="note">تمرين = 10 نقاط، كوب موية = 5، يوم كامل = 20، نوم ممتاز = 10</div></div>')
+    stitle("أوسمتك")
+    badges = [
+        ("🔥", "3 أيام متتالية", stt["streak"] >= 3),
+        ("⚡", "7 أيام متتالية", stt["streak"] >= 7),
+        ("🏋️", "أول تمرين كامل", stt["full"] >= 1),
+        ("💪", "5 أيام كاملة", stt["full"] >= 5),
+        ("💧", "8 أكواب موية", any(r.get("water", 0) >= 8 for r in daily)),
+        ("🌙", "نوم ممتاز", any(r.get("sleep", 0) >= 8 for r in daily)),
+        ("🎯", "وصلت المثالي", dist_to_range(u["weight"], c["lo"], c["hi"]) == 0),
+        ("🥇", "المستوى 5", stt["level"] >= 5),
+    ]
+    render('<div class="badges">' + "".join(
+        f'<div class="bd {"" if ok else "lock"}"><div class="e">{e}</div><b>{n}</b></div>'
+        for e, n, ok in badges) + '</div>')
+    stitle("آخر 7 أيام")
+    a, b = st.columns(2)
+    with a:
+        week_chart(u, "ex", "تمارين", "#8B5CF6")
+    with b:
+        week_chart(u, "water", "أكواب موية", "#EC4899")
+
+PAGES = ["🏠 الرئيسية", "🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "🏆 إنجازاتي", "👤 حسابي"]
 IMG_DIR = Path(__file__).resolve().parent / "images"
 PALETTES = [("#7C3AED", "#EC4899"), ("#EC4899", "#F5C451"), ("#4F46E5", "#8B5CF6"),
             ("#F59E0B", "#EC4899"), ("#0EA5E9", "#8B5CF6")]
@@ -850,6 +1047,7 @@ def page_home(u, c):
         f'<div class="date">{d.day} {MONTHS[d.month - 1]} {d.year}</div>'
         f'<div class="hello">هلا فيك يا {escape(u["name"])} 👋</div></div></div>'
     )
+    quote_card()
     t = st.columns(4)
     adj = c["adjust"]
     with t[0]:
@@ -861,6 +1059,7 @@ def page_home(u, c):
     with t[3]:
         tile("سعراتك اليومية", f'{c["target"]:,.0f}',
              f"{adj:+d} حسب هدفك" if adj else "بدون زيادة أو نقصان", "t4", "🔥")
+    bmi_scale(c["bmi"])
     stitle("وصلت كم؟")
     report_tiles(u, c)
     r = weight_report(u, c)
@@ -895,12 +1094,14 @@ def main():
             f'<div class="sb-user"><div class="av">{escape(u["name"][:1])}</div>'
             f'<div><b>{escape(u["name"])}</b><br><span>{GOAL_LABELS[u["goal"]]}</span></div></div>'
         )
+        sidebar_level(u)
         page = st.radio("القائمة", PAGES, key="page", label_visibility="collapsed")
         st.button("🚪 تسجيل خروج", key="logout_sb", on_click=logout)
 
     stitle(page[2:].strip()) if page != PAGES[0] else None
     if page == PAGES[0]:
         page_home(u, c)
+        home_extras(u)
     elif page == PAGES[1]:
         tab_exercises(u)
     elif page == PAGES[2]:
@@ -909,6 +1110,8 @@ def main():
         tab_water_sleep()
     elif page == PAGES[4]:
         tab_progress(u, c)
+    elif page == PAGES[5]:
+        page_achievements(u)
     else:
         tab_account(u)
 
