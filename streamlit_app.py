@@ -2,7 +2,11 @@
 """
 يومك - YOMAK
 تطبيق يومي للتمارين والأكل والموية والنوم.
-التشغيل:  streamlit run app.py
+التشغيل محلياً:  streamlit run app.py
+
+التخزين:
+- لو فيه مفاتيح Supabase في الأسرار (secrets) → يحفظ في قاعدة بيانات دائمة (للنشر).
+- لو ما فيه → يحفظ في users.json (للتجربة على جهازك فقط).
 """
 
 import base64
@@ -59,9 +63,10 @@ def today():
 
 
 # ----------------------------------------------------------------------------
-# حفظ البيانات في users.json
+# حفظ البيانات: Supabase (دائم) أو users.json (محلي)
 # ----------------------------------------------------------------------------
 def load_users():
+    """الوضع المحلي فقط: يقرأ كل المستخدمين من users.json."""
     with LOCK:
         if not DATA_FILE.exists():
             return {}
@@ -78,11 +83,55 @@ def load_users():
 
 
 def save_users(users):
+    """الوضع المحلي فقط: يكتب كل المستخدمين في users.json."""
     with LOCK:
         tmp = DATA_FILE.with_suffix(".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(users, f, ensure_ascii=False, indent=2)
         os.replace(tmp, DATA_FILE)  # كتابة آمنة: ما يضيع الملف لو انقطع الكتابة
+
+
+def _secret(name):
+    """يقرأ المفتاح من متغيرات البيئة (Render وغيره) أو من أسرار Streamlit."""
+    value = os.environ.get(name)
+    if value:
+        return value
+    try:
+        return st.secrets[name]
+    except Exception:
+        return None
+
+
+def use_db():
+    return bool(_secret("SUPABASE_URL") and _secret("SUPABASE_KEY"))
+
+
+@st.cache_resource
+def get_db():
+    from supabase import create_client
+
+    return create_client(_secret("SUPABASE_URL"), _secret("SUPABASE_KEY"))
+
+
+def get_user(username):
+    """يرجع بيانات مستخدم واحد (أو None لو ما موجود)."""
+    if use_db():
+        res = (
+            get_db().table("users").select("data")
+            .eq("username", username).limit(1).execute()
+        )
+        return res.data[0]["data"] if res.data else None
+    return load_users().get(username)
+
+
+def put_user(username, data):
+    """يحفظ بيانات مستخدم واحد (ينشئه أو يحدّثه)."""
+    if use_db():
+        get_db().table("users").upsert({"username": username, "data": data}).execute()
+        return
+    users = load_users()
+    users[username] = data
+    save_users(users)
 
 
 def hash_pw(password, salt=None):
@@ -616,11 +665,11 @@ def ensure_day_state(username, u):
 
 
 def save_daily(**fields):
-    users = load_users()
-    u = users[st.session_state.username]
+    username = st.session_state.username
+    u = get_user(username)
     rec = u.setdefault("daily", {}).setdefault(today().isoformat(), {})
     rec.update(fields)
-    save_users(users)
+    put_user(username, u)
 
 
 def toggle_ex(i):
@@ -638,8 +687,8 @@ def sleep_changed():
 
 def add_weight(key):
     w = float(st.session_state[key])
-    users = load_users()
-    u = users[st.session_state.username]
+    username = st.session_state.username
+    u = get_user(username)
     d = today().isoformat()
     weights = u.setdefault("weights", [])
     for entry in weights:
@@ -649,14 +698,15 @@ def add_weight(key):
     else:
         weights.append({"date": d, "weight": w})
     u["weight"] = w
-    save_users(users)
+    put_user(username, u)
     st.toast("انحفظ وزنك الجديد ✅")
 
 
 def change_goal():
-    users = load_users()
-    users[st.session_state.username]["goal"] = st.session_state.goal_sel
-    save_users(users)
+    username = st.session_state.username
+    u = get_user(username)
+    u["goal"] = st.session_state.goal_sel
+    put_user(username, u)
     st.toast("تم تغيير هدفك ✅")
 
 
@@ -668,7 +718,7 @@ def logout():
 # ----------------------------------------------------------------------------
 # صفحة الدخول والتسجيل
 # ----------------------------------------------------------------------------
-def login_page(users):
+def login_page():
     render(
         '<div class="brand"><div class="name">يومك</div><div class="en">YOMAK</div>'
         '<div class="tag">تمارينك وأكلك وموية ونومك، كلها في مكان واحد</div></div>'
@@ -684,7 +734,7 @@ def login_page(users):
                 go = st.form_submit_button("دخول")
             if go:
                 key = username.strip().lower()
-                user = users.get(key)
+                user = get_user(key) if key else None
                 if user and check_pw(password, user):
                     st.session_state.username = key
                     st.rerun()
@@ -711,11 +761,11 @@ def login_page(users):
                     st.error("اسم المستخدم يقبل حروف وأرقام و _ و . فقط، بدون مسافات.")
                 elif len(password) < 4:
                     st.error("كلمة السر لازم تكون 4 أحرف على الأقل.")
-                elif key in users:
+                elif get_user(key) is not None:
                     st.error("اسم المستخدم مأخوذ، جرّب غيره.")
                 else:
                     salt, digest = hash_pw(password)
-                    users[key] = {
+                    put_user(key, {
                         "name": name.strip(),
                         "salt": salt,
                         "hash": digest,
@@ -726,8 +776,7 @@ def login_page(users):
                         "created": today().isoformat(),
                         "weights": [{"date": today().isoformat(), "weight": float(weight)}],
                         "daily": {},
-                    }
-                    save_users(users)
+                    })
                     st.session_state.username = key
                     st.rerun()
 
@@ -794,8 +843,6 @@ def tab_exercises(u):
                 break
             name, rounds, reps, muscle = exercises[i]
             is_done = done[i]
-            cls = "done" if is_done else ""
-            mark = "✅ " if is_done else ""
             with col:
                 pcard(img(name, ex_emoji(name, muscle), i), name,
                       f"{rounds_text(rounds)} × {reps}", f"💪 {muscle}", is_done)
@@ -848,8 +895,8 @@ def tab_meals(u, c):
                 pcard(img(MEAL_KEYS[i], MEAL_ICONS[i], i), f"{meal_name} · {kcal} سعرة", "", meals[i])
 
 
-def tab_water_sleep():
-    water_tip()
+def tab_water_sleep(u):
+    water_tip(u)
     left, right = st.columns(2)
 
     with left:
@@ -1063,8 +1110,7 @@ def macro_tiles(u, c):
         tile("دهون", f"{fat:.0f} جم", "صحية", "t2", "🥑")
 
 
-def water_tip():
-    u = load_users()[st.session_state.username]
+def water_tip(u):
     liters = u["weight"] * 0.033
     t = st.columns(2)
     with t[0]:
@@ -1127,6 +1173,7 @@ def page_achievements(u):
         week_chart(u, "ex", "تمارين", "#8B5CF6")
     with b:
         week_chart(u, "water", "أكواب موية", "#EC4899")
+
 
 PAGES = ["🏠 الرئيسية", "🏋️ تماريني", "🍽️ أكلي", "💧 موية ونوم", "📈 تقدمي", "🏆 إنجازاتي", "👤 حسابي"]
 IMG_DIR = Path(__file__).resolve().parent / "images"
@@ -1275,14 +1322,13 @@ def main():
                        initial_sidebar_state="expanded")
     inject_css()
 
-    users = load_users()
     username = st.session_state.get("username")
-    if not username or username not in users:
+    u = get_user(username) if username else None
+    if not u:
         st.session_state.pop("username", None)
-        login_page(users)
+        login_page()
         return
 
-    u = users[username]
     ensure_day_state(username, u)
     c = calc(u)
 
@@ -1296,7 +1342,8 @@ def main():
         page = st.radio("القائمة", PAGES, key="page", label_visibility="collapsed")
         st.button("🚪 تسجيل خروج", key="logout_sb", on_click=logout)
 
-    stitle(page[2:].strip()) if page != PAGES[0] else None
+    if page != PAGES[0]:
+        stitle(page[2:].strip())
     if page == PAGES[0]:
         page_home(u, c)
         home_extras(u)
@@ -1305,7 +1352,7 @@ def main():
     elif page == PAGES[2]:
         tab_meals(u, c)
     elif page == PAGES[3]:
-        tab_water_sleep()
+        tab_water_sleep(u)
     elif page == PAGES[4]:
         tab_progress(u, c)
     elif page == PAGES[5]:
