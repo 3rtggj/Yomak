@@ -200,7 +200,7 @@ if st.session_state.user is None:
         with c1:
             name=st.text_input("اسمك 🌟"); username=st.text_input("اسم مستخدم انجليزي 👤"); pw=st.text_input("كلمة سر 🔒", type="password"); age=st.number_input("العمر",5,80,18)
         with c2:
-            gender=st.selectbox("الجنس",["ولد 👦","بنت 👧"]); height=st.number_input("الطول (سم) 📏",100,220,165); weight=st.number_input("الوزن (كجم) ⚖️",20.0,180.0,60.0,step=0.5); goal=st.selectbox("هدفك 🎯",list(MEALS.keys()))
+            gender=st.selectbox("الجنس",["ذكر 👦","انثى 👧"]); height=st.number_input("الطول (سم) 📏",100,220,165); weight=st.number_input("الوزن (كجم) ⚖️",20.0,180.0,60.0,step=0.5); goal=st.selectbox("هدفك 🎯",list(MEALS.keys()))
         if st.button("ابدأ رحلتي الآن 🎉", use_container_width=True):
             key=username.strip().lower()
             if not username or not pw or not name: st.warning("⚠️ عبي كل الخانات")
