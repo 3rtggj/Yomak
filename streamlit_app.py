@@ -1,4 +1,4 @@
-# YOMAK 2.0 — FINAL - كل التعديلات + اللغة عربي / انجليزي
+# YOMAK 2.0 — FINAL CORRECTED - مصحح بالكامل
 import streamlit as st
 import streamlit.components.v1 as components
 import json, os, hashlib, random, re, hmac, secrets, html, inspect
@@ -69,7 +69,9 @@ def get_user(username):
         if norm_user(k) == username: return v
     return None
 def put_user(username, data):
-    username = norm_user(username); users = load_users()
+    username = norm_user(username)
+    if not isinstance(data, dict): return
+    users = load_users()
     for k in list(users.keys()):
         if norm_user(k) == username: del users[k]
     users[username] = data; save_users_local(users)
@@ -90,6 +92,7 @@ def hash_pw(password, salt=None):
     return salt, digest
 def check_pw(password, user):
     try:
+        if not isinstance(user, dict): return False
         _, digest = hash_pw(password, user["salt"]); return hmac.compare_digest(digest, user["hash"])
     except Exception: return False
 
@@ -107,7 +110,7 @@ TRANSLATIONS = {
         "reports_title": "📅 تقاريري - الأسبوع / الشهر / السنة", "print": "🖨️ طباعة التقرير",
         "choose_day": "📆 اختر اليوم", "rest_timer": "⏱️ مؤقت الراحة", "my_meals": "🍽️ جدول وجباتك",
         "sleep": "😴 النوم", "steps": "🚶 الخطوات", "mood": "🙂 مزاجك وملاحظاتك", "save_habits": "💾 حفظ العادات",
-        "my_progress": "📈 التقدم", "lang_title": "🌐 اللغة / Language", "lang_saved": "تم حفظ اللغة ✅",
+        "lang_title": "🌐 اللغة / Language", "lang_saved": "تم حفظ اللغة ✅",
         "all_done": "✅ علّم الكل", "reset": "↩️ إعادة ضبط", "switch_meals": "🔄 تبديل الوجبات",
         "extra_food": "➕ أكل إضافي (برا الخطة)", "add": "إضافة", "delete": "🗑️ حذف",
         "bmi": "📊 BMI", "achievements_title": "🎖️ أوسمتك", "profile": "👤 الملف الشخصي", "schedule": "📅 الجدول",
@@ -130,7 +133,7 @@ TRANSLATIONS = {
         "reports_title": "📅 My Reports - Week / Month / Year", "print": "🖨️ Print Report",
         "choose_day": "📆 Choose Day", "rest_timer": "⏱️ Rest Timer", "my_meals": "🍽️ Your Meals",
         "sleep": "😴 Sleep", "steps": "🚶 Steps", "mood": "🙂 Mood & Notes", "save_habits": "💾 Save Habits",
-        "my_progress": "📈 Progress", "lang_title": "🌐 Language / اللغة", "lang_saved": "Language saved ✅",
+        "lang_title": "🌐 Language / اللغة", "lang_saved": "Language saved ✅",
         "all_done": "✅ Mark All", "reset": "↩️ Reset", "switch_meals": "🔄 Switch Meals",
         "extra_food": "➕ Extra Food (Outside Plan)", "add": "Add", "delete": "🗑️ Delete",
         "bmi": "📊 BMI", "achievements_title": "🎖️ Your Badges", "profile": "👤 Profile", "schedule": "📅 Schedule",
@@ -145,7 +148,7 @@ TRANSLATIONS = {
 def get_lang():
     try:
         u = st.session_state.get("udata")
-        if u and u.get("settings", {}).get("lang") in ["ar", "en"]:
+        if isinstance(u, dict) and isinstance(u.get("settings"), dict) and u["settings"].get("lang") in ["ar", "en"]:
             return u["settings"]["lang"]
     except Exception: pass
     if st.session_state.get("lang") in ["ar", "en"]:
@@ -158,8 +161,9 @@ def set_lang(new_lang):
     st.session_state["lang"] = new_lang
     try:
         u = st.session_state.get("udata")
-        if u:
-            u.setdefault("settings", {})["lang"] = new_lang
+        if isinstance(u, dict):
+            if not isinstance(u.get("settings"), dict): u["settings"] = {}
+            u["settings"]["lang"] = new_lang
             put_user(st.session_state.get("user"), u)
     except Exception: pass
 
@@ -203,27 +207,27 @@ DEFAULT_EX_IMG = "https://upload.wikimedia.org/wikipedia/commons/9/9d/Pushups.pn
 def ex_image(n): return EX_IMAGES.get(n, DEFAULT_EX_IMG)
 def ex_tip(n):
     t = {
-        "القرفصاء": "رجولك بعرض الكتف، انزل ببطء 3 ثواني، ظهرك مستقيم، ركبك لا تتجاوز أصابعك، واطلع بقوة. / Feet shoulder-width, go down slowly 3 sec, back straight, knees behind toes.",
-        "ضغط": "يدك تحت كتفك، جسمك خط واحد، انزل صدرك قريب من الأرض واطلع. / Hands under shoulders, body straight line, chest to floor.",
-        "ضغط على الركبتين": "نفس الضغط بس على ركبك، أسهل للمبتدئين. / Same as push-up but on knees, easier for beginners.",
-        "ضغط ماسي": "يدينك جنب بعض على شكل معين تحت صدرك، يركز على التراي. / Hands together in diamond shape under chest, targets triceps.",
+        "القرفصاء": "رجولك بعرض الكتف، انزل ببطء 3 ثواني، ظهرك مستقيم، ركبك لا تتجاوز أصابعك. / Feet shoulder-width, down slowly 3 sec, back straight.",
+        "ضغط": "يدك تحت كتفك، جسمك خط واحد، انزل صدرك قريب من الأرض واطلع. / Hands under shoulders, body straight line.",
+        "ضغط على الركبتين": "نفس الضغط بس على ركبك، أسهل للمبتدئين. / Same as push-up but on knees, easier.",
+        "ضغط ماسي": "يدينك جنب بعض على شكل معين تحت صدرك، يركز على التراي. / Hands together diamond shape, targets triceps.",
         "بلانك": "على سواعدك، بطنك مشدود، لا ترفع مؤخرتك ولا تنزلها. / On forearms, abs tight, hips level.",
         "بلانك جانبي": "على جنب واحد، جسمك خط واحد، وبدل الجهة. / Side plank, body straight, switch sides.",
-        "بلانك لمس كتف": "وضع بلانك، المس كتفك اليمين بيدك اليسار وبالعكس. / Plank, tap opposite shoulder without moving hips.",
-        "الجسر": "نايم على ظهرك، ارفع مؤخرتك فوق، شدها ثانيتين، وانزل ببطء. / Lie on back, lift hips, squeeze 2 sec, lower slowly.",
+        "بلانك لمس كتف": "وضع بلانك، المس كتفك اليمين بيدك اليسار وبالعكس. / Plank, tap opposite shoulder.",
+        "الجسر": "نايم على ظهرك، ارفع مؤخرتك فوق، شدها ثانيتين، وانزل ببطء. / Lie on back, lift hips, squeeze 2 sec.",
         "جسر برجل واحدة": "نفس الجسر بس رجل واحدة مرفوعة. / Same bridge but one leg raised.",
         "رفع الركبة": "ارفع ركبتك عالي لين توصل لمستوى الخصر، وبدل بسرعة. / Raise knee to hip level, alternate fast.",
-        "اندفاع أمامي": "خطوة كبيرة قدام، ركبتك 90 درجة، ظهرك مستقيم. / Big step forward, knee 90 degrees, back straight.",
+        "اندفاع أمامي": "خطوة كبيرة قدام، ركبتك 90 درجة، ظهرك مستقيم. / Big step forward, knee 90 deg.",
         "اندفاع خلفي": "خطوة للخلف، انزل ببطء، وارجع. / Step back, lower slowly, return.",
-        "طائر وكلب": "على الأربع، مد يدك اليمين ورجلك اليسار مع بعض، ثبت ثانيتين. / On all fours, extend opposite arm and leg, hold 2 sec.",
-        "تعلق بالبار": "امسك البار، جسمك مرتخي، خلك معلق 15-20 ثانية. / Hang from bar, body relaxed, hold 15-20 sec.",
-        "بيربي": "انزل، سوي ضغط، قوم، اقفز فوق. / Down, push-up, stand, jump up.",
-        "سوبرمان": "نايم على بطنك، ارفع يدينك ورجولك مع بعض مثل سوبرمان. / Lie on stomach, lift arms and legs like Superman.",
+        "طائر وكلب": "على الأربع، مد يدك اليمين ورجلك اليسار مع بعض، ثبت ثانيتين. / On all fours, extend opposite arm and leg.",
+        "تعلق بالبار": "امسك البار، جسمك مرتخي، خلك معلق 15-20 ثانية. / Hang, body relaxed, hold 15-20 sec.",
+        "بيربي": "انزل، سوي ضغط، قوم، اقفز فوق. / Down, push-up, stand, jump.",
+        "سوبرمان": "نايم على بطنك، ارفع يدينك ورجولك مع بعض مثل سوبرمان. / Lie on stomach, lift arms and legs.",
         "تمدد": "مدد العضلة بهدوء بدون ما تهز، خلك 20-30 ثانية. / Stretch gently, hold 20-30 sec.",
-        "تمدد كامل": "مدد كل جسمك: رجلين، ظهر، صدر، كتف، رقبة. / Full body stretch: legs, back, chest, shoulders.",
-        "يوغا خفيفة": "حركات هادية، تنفس عميق، ركز على الاسترخاء. / Gentle moves, deep breathing, relax.",
+        "تمدد كامل": "مدد كل جسمك: رجلين، ظهر، صدر، كتف، رقبة. / Full body stretch.",
+        "يوغا خفيفة": "حركات هادية، تنفس عميق، ركز على الاسترخاء. / Gentle moves, deep breathing.",
         "مشي خفيف": "امش على راحتك 15 دقيقة، هذا للاستشفاء. / Walk easy 15 min for recovery.",
-        "تنفس عميق": "خذ نفس 4 ثواني، احبسه 4، وطلعه 6 ثواني. / Inhale 4 sec, hold 4, exhale 6 sec.",
+        "تنفس عميق": "خذ نفس 4 ثواني، احبسه 4، وطلعه 6 ثواني. / Inhale 4, hold 4, exhale 6.",
     }
     return t.get(n, "سو التمرين ببطء وركز على العضلة. / Do it slowly and focus on the muscle.")
 MEALS = {
@@ -235,107 +239,160 @@ MEALS = {
 ALT_MEALS = {0: ("🍳 بديل فطور", "شكشوكة 3 بيضات + خبز بر + لبن", "420 سعرة"), 2: ("🍗 بديل غداء", "شيش طاووق + بطاطس فرن + تبولة", "580 سعرة"), 4: ("🥗 بديل عشاء", "جبن حلوم مشوي + خضار + توست أسمر", "360 سعرة")}
 def calc_ideal(h):
     m = h/100; return round(m*m*18.5,1), round(m*m*24.9,1)
-def calc_bmi(w,h): return round(w/((h/100)**2),1)
+def calc_bmi(w,h):
+    try: return round(float(w)/((float(h)/100)**2),1)
+    except Exception: return 0
 def calc_cal(u):
-    cfg=u["settings"]
-    if cfg.get("cal_override",0)>=1000: return int(cfg["cal_override"])
-    w,h,age=float(u["weight"]),u["height"],u["age"]
-    bmr=10*w+6.25*h-5*age+(5 if u.get("gender","ذكر")=="ذكر" else -161)
-    tdee=bmr*ACTIVITY.get(cfg.get("activity"),1.4); goal=u["goal"]
-    if "زيادة" in goal: tdee+=300
-    elif "نقصان" in goal: tdee-=300
-    return int(max(tdee,1200))
+    try:
+        cfg = u.get("settings") if isinstance(u.get("settings"), dict) else {}
+        if cfg.get("cal_override",0) and int(cfg.get("cal_override",0))>=1000: return int(cfg["cal_override"])
+        w,h,age=float(u.get("weight",60) or 60),float(u.get("height",165) or 165),int(u.get("age",18) or 18)
+        bmr=10*w+6.25*h-5*age+(5 if u.get("gender","ذكر")=="ذكر" else -161)
+        tdee=bmr*ACTIVITY.get(cfg.get("activity"),1.4); goal=u.get("goal","")
+        if "زيادة" in goal: tdee+=300
+        elif "نقصان" in goal: tdee-=300
+        return int(max(tdee,1200))
+    except Exception: return 1800
 def parse_cal(s):
     m=re.search(r"\d+",str(s)); return int(m.group()) if m else 0
 def bar(pct,color="linear-gradient(90deg,#8B5CF6,#EC4899)"):
-    pct=max(0,min(100,int(pct))); return f"<div class='bar-wrap'><div class='bar-fill' style='width:{pct}%;background:{color};'></div></div>"
+    pct=max(0,min(100,int(pct or 0))); return f"<div class='bar-wrap'><div class='bar-fill' style='width:{pct}%;background:{color};'></div></div>"
 def style_chart(c):
     return (c.configure(background="transparent").configure_axis(labelColor="#CBD5E1",titleColor="#CBD5E1",gridColor="rgba(255,255,255,0.08)",domainColor="rgba(255,255,255,0.2)").configure_legend(labelColor="#CBD5E1",titleColor="#CBD5E1").configure_view(strokeWidth=0))
 def print_btn(key_suffix):
     if st.button(T("print"), key=f"print_{key_suffix}", **BTN):
         components.html("<script>window.print()</script>", height=0); st.info("من الايفون: مشاركة > طباعة / حفظ PDF / From iPhone: Share > Print / Save PDF")
+
+# ── ensure_user مصحح - يصلح أي None جاي من Supabase ──
 def ensure_user(u):
-    u.setdefault("gender","ذكر"); u.setdefault("weights",[{"date":TODAY_ISO,"w":float(u.get("weight",60))}]); u.setdefault("workouts",[]); u.setdefault("daily",{})
-    sch=u.setdefault("schedule",{})
-    for d in DAY_ORDER: sch.setdefault(d,DEFAULT_SCHEDULE[d])
-    u.setdefault("plan_map",{}); u.setdefault("custom_ex",{}); u.setdefault("measurements",[])
-    cfg=u.setdefault("settings",{})
-    for k,v in DEFAULT_SETTINGS.items(): cfg.setdefault(k,v)
+    if not isinstance(u, dict): u = {}
+    if not isinstance(u.get("name"), str) or not u.get("name"): u["name"] = "بطل YOMAK"
+    if not isinstance(u.get("weights"), list) or len(u.get("weights", [])) == 0:
+        try: w0 = float(u.get("weight", 60) or 60)
+        except Exception: w0 = 60.0
+        u["weights"] = [{"date": TODAY_ISO, "w": w0}]
+    if not isinstance(u.get("daily"), dict): u["daily"] = {}
+    if not isinstance(u.get("workouts"), list): u["workouts"] = []
+    if not isinstance(u.get("measurements"), list): u["measurements"] = []
+    if not isinstance(u.get("plan_map"), dict): u["plan_map"] = {}
+    if not isinstance(u.get("custom_ex"), dict): u["custom_ex"] = {}
+    if not isinstance(u.get("schedule"), dict): u["schedule"] = {}
+    if not isinstance(u.get("settings"), dict): u["settings"] = {}
+    u.setdefault("gender", "ذكر")
+    try: u["age"] = int(u.get("age", 18) or 18)
+    except Exception: u["age"] = 18
+    try: u["height"] = int(u.get("height", 165) or 165)
+    except Exception: u["height"] = 165
+    try: u["weight"] = float(u.get("weight", 60) or 60)
+    except Exception: u["weight"] = 60.0
+    if not u.get("goal") or u.get("goal") not in MEALS: u["goal"] = "ثبات ⚖️"
+    sch = u["schedule"]
+    for d in DAY_ORDER: sch.setdefault(d, DEFAULT_SCHEDULE[d])
+    cfg = u["settings"]
+    for k, v in DEFAULT_SETTINGS.items(): cfg.setdefault(k, v)
+    # تنظيف daily: أي يوم قيمته None يصير {}
+    for dk in list(u["daily"].keys()):
+        if not isinstance(u["daily"][dk], dict): u["daily"][dk] = {}
     return u
-def plan_for(u,day_ar):
-    if u["schedule"].get(day_ar,"workout")=="rest": base=list(RECOVERY)
-    else:
-        src=u["plan_map"].get(day_ar,"auto")
-        if src not in PLAN_NAMES: src=AUTO_PLAN[day_ar]
-        base=list(WORKOUTS[src])
-    extras=[]
-    for x in u["custom_ex"].get(day_ar,[]):
-        if isinstance(x,(list,tuple)) and len(x)==4: extras.append(tuple(x))
-    return base+extras
-def get_meals(goal,alt):
-    out=[]
-    for i,m in enumerate(MEALS[goal]): out.append(ALT_MEALS[i] if (alt and i in ALT_MEALS) else m)
+
+def plan_for(u, day_ar):
+    try:
+        if not isinstance(u, dict): return list(RECOVERY)
+        sched = u.get("schedule") if isinstance(u.get("schedule"), dict) else {}
+        if sched.get(day_ar, "workout") == "rest": base = list(RECOVERY)
+        else:
+            pmap = u.get("plan_map") if isinstance(u.get("plan_map"), dict) else {}
+            src = pmap.get(day_ar, "auto")
+            if src not in PLAN_NAMES: src = AUTO_PLAN.get(day_ar, "السبت")
+            base = list(WORKOUTS.get(src, WORKOUTS["السبت"]))
+        extras = []
+        cex = u.get("custom_ex") if isinstance(u.get("custom_ex"), dict) else {}
+        for x in cex.get(day_ar, []) or []:
+            if isinstance(x, (list, tuple)) and len(x) == 4: extras.append(tuple(x))
+        return base + extras
+    except Exception: return list(RECOVERY)
+def get_meals(goal, alt):
+    if goal not in MEALS: goal = "ثبات ⚖️"
+    out = []
+    for i, m in enumerate(MEALS[goal]): out.append(ALT_MEALS[i] if (alt and i in ALT_MEALS) else m)
     return out
-def day_score(u,rec,day_ar):
-    if not rec: return 0
-    cfg=u["settings"]; n_plan=max(len(plan_for(u,day_ar)),1)
-    water=min(rec.get("water",0)/max(cfg["water_goal"],1),1); ex=min(len(rec.get("done",[]))/n_plan,1); meals=min(len(rec.get("meals",[]))/max(len(MEALS[u["goal"]]),1),1); sleep=min(rec.get("sleep",0)/max(cfg["sleep_goal"],1),1)
-    if u["schedule"].get(day_ar,"workout")=="workout": s=0.4*ex+0.25*water+0.2*meals+0.15*sleep
-    else: s=0.4*water+0.3*meals+0.3*sleep
-    return int(round(s*100))
-def history_rows(u,n):
-    rows=[]
-    for i in range(n-1,-1,-1):
-        d=TODAY_DATE-timedelta(days=i); rec=u["daily"].get(str(d)) or {}; dn=day_ar_of(d)
-        rows.append({"date":str(d),"day":dn,"score":day_score(u,rec,dn),"water":rec.get("water",0),"ex":len(rec.get("done",[])),"steps":rec.get("steps",0),"sleep":rec.get("sleep",0)})
+def day_score(u, rec, day_ar):
+    if not rec or not isinstance(rec, dict): return 0
+    try:
+        cfg = u.get("settings") if isinstance(u.get("settings"), dict) else {}
+        n_plan = max(len(plan_for(u, day_ar)), 1)
+        water = min(float(rec.get("water", 0) or 0) / max(float(cfg.get("water_goal", 8) or 8), 1), 1)
+        ex = min(len(rec.get("done", []) or []) / n_plan, 1)
+        meals = min(len(rec.get("meals", []) or []) / max(len(MEALS.get(u.get("goal", "ثبات ⚖️"), MEALS["ثبات ⚖️"])), 1), 1)
+        sleep = min(float(rec.get("sleep", 0) or 0) / max(float(cfg.get("sleep_goal", 8) or 8), 1), 1)
+        if (u.get("schedule") or {}).get(day_ar, "workout") == "workout": s = 0.4*ex + 0.25*water + 0.2*meals + 0.15*sleep
+        else: s = 0.4*water + 0.3*meals + 0.3*sleep
+        return int(round(s*100))
+    except Exception: return 0
+def history_rows(u, n):
+    rows = []
+    for i in range(n-1, -1, -1):
+        d = TODAY_DATE - timedelta(days=i); rec = (u.get("daily") or {}).get(str(d)) or {}; dn = day_ar_of(d)
+        rows.append({"date": str(d), "day": dn, "score": day_score(u, rec, dn), "water": rec.get("water", 0) or 0, "ex": len(rec.get("done", []) or []), "steps": rec.get("steps", 0) or 0, "sleep": rec.get("sleep", 0) or 0})
     return rows
 def calc_streaks(u):
-    flags=[]
-    for i in range(199,-1,-1):
-        d=TODAY_DATE-timedelta(days=i); rec=u["daily"].get(str(d)); flags.append(bool(rec) and day_score(u,rec,day_ar_of(d))>=40)
-    best=run=0
-    for f in flags: run=run+1 if f else 0; best=max(best,run)
-    i=len(flags)-1
-    if not flags[i]: i-=1
-    cur=0
-    while i>=0 and flags[i]: cur+=1; i-=1
-    return cur,best
-LEVELS=[(0,"مبتدئ طموح 🌟"),(200,"مثابر ⚡"),(500,"بطل محترف 🔥"),(900,"أسطورة 👑")]
-def evaluate_achievements(u,live,streak,eaten_all,target_reached):
-    cfg=u["settings"]; wl,ws=u["workouts"],u["weights"]; days_cnt=len(wl); total_ex=sum(w.get("count",0) for w in wl); n_plan=len(plan_for(u,DAY_AR)); wg,sg,stg=cfg["water_goal"],cfg["sleep_goal"],cfg["steps_goal"]; done_cnt=len(live["done"])
-    B=[("🚀","البداية القوية","انضممت إلى YOMAK",True,"1/1",50),("💧","بطل الترطيب",f"شرب {wg} أكواب ماء",live["water"]>=wg,f"{min(live['water'],wg)}/{wg}",100),("🔥","وحش اليوم","إتمام كل تمارين اليوم",n_plan>0 and done_cnt>=n_plan,f"{done_cnt}/{n_plan}",150),("🏋️","أول خطوة","حفظ أول جلسة تمارين",days_cnt>=1,f"{min(days_cnt,1)}/1",100),("😴","نوم الأبطال",f"{sg} ساعات نوم أو أكثر",live["sleep"]>=sg,f"{min(live['sleep'],sg)}/{sg}",100),("⚖️","متابع الوزن","سجّل وزنك مرتين",len(ws)>=2,f"{min(len(ws),2)}/2",120),("⚡","المثابر","5 أيام تمارين",days_cnt>=5,f"{min(days_cnt,5)}/5",250),("👑","أسطورة YOMAK","إنجاز 25 تمرين",total_ex>=25,f"{min(total_ex,25)}/25",400),("💎","المحترف","إنجاز 100 تمرين",total_ex>=100,f"{min(total_ex,100)}/100",500),("🔥","ثلاثية","التزام 3 أيام متتالية",streak>=3,f"{min(streak,3)}/3",150),("🗓️","أسبوع كامل","التزام 7 أيام متتالية",streak>=7,f"{min(streak,7)}/7",300),("🏆","شهر الأساطير","التزام 30 يوم متتالي",streak>=30,f"{min(streak,30)}/30",800),("🚶","المشّاء",f"{stg} خطوة في اليوم",live["steps"]>=stg,f"{min(live['steps'],stg)}/{stg}",100),("🍽️","منضبط الأكل","إكمال كل وجبات اليوم",eaten_all,"اليوم",100),("📏","الدقيق","سجّل قياسات جسمك",len(u["measurements"])>=1,f"{min(len(u['measurements']),1)}/1",80),("🎯","وصلت هدفك","الوصول للوزن المستهدف",target_reached,"—",500)]
-    badges=[dict(icon=i,title=t,desc=d,unlocked=bool(un),progress=p,points=pt) for i,t,d,un,p,pt in B]; pts=sum(b["points"] for b in badges if b["unlocked"]); level=LEVELS[0][1]; nxt=None
-    for idx,(th,nm) in enumerate(LEVELS):
-        if pts>=th: level=nm; nxt=LEVELS[idx+1] if idx+1<len(LEVELS) else None
-    return badges,pts,level,nxt
+    flags = []
+    for i in range(199, -1, -1):
+        d = TODAY_DATE - timedelta(days=i); rec = (u.get("daily") or {}).get(str(d)); flags.append(bool(rec) and day_score(u, rec, day_ar_of(d)) >= 40)
+    best = run = 0
+    for f in flags: run = run+1 if f else 0; best = max(best, run)
+    i = len(flags)-1
+    if not flags[i]: i -= 1
+    cur = 0
+    while i >= 0 and flags[i]: cur += 1; i -= 1
+    return cur, best
+LEVELS = [(0, "مبتدئ طموح 🌟"), (200, "مثابر ⚡"), (500, "بطل محترف 🔥"), (900, "أسطورة 👑")]
+def evaluate_achievements(u, live, streak, eaten_all, target_reached):
+    try:
+        cfg = u.get("settings") if isinstance(u.get("settings"), dict) else {}
+        wl, ws = u.get("workouts") or [], u.get("weights") or []
+        days_cnt = len(wl); total_ex = sum((w.get("count", 0) or 0) for w in wl if isinstance(w, dict)); n_plan = len(plan_for(u, DAY_AR))
+        wg, sg, stg = cfg.get("water_goal", 8), cfg.get("sleep_goal", 8), cfg.get("steps_goal", 8000)
+        done_cnt = len(live.get("done", []) or [])
+        B = [("🚀", "البداية القوية", "انضممت إلى YOMAK", True, "1/1", 50), ("💧", "بطل الترطيب", f"شرب {wg} أكواب ماء", live.get("water", 0) >= wg, f"{min(live.get('water', 0), wg)}/{wg}", 100), ("🔥", "وحش اليوم", "إتمام كل تمارين اليوم", n_plan > 0 and done_cnt >= n_plan, f"{done_cnt}/{n_plan}", 150), ("🏋️", "أول خطوة", "حفظ أول جلسة تمارين", days_cnt >= 1, f"{min(days_cnt, 1)}/1", 100), ("😴", "نوم الأبطال", f"{sg} ساعات نوم أو أكثر", live.get("sleep", 0) >= sg, f"{min(live.get('sleep', 0), sg)}/{sg}", 100), ("⚖️", "متابع الوزن", "سجّل وزنك مرتين", len(ws) >= 2, f"{min(len(ws), 2)}/2", 120), ("⚡", "المثابر", "5 أيام تمارين", days_cnt >= 5, f"{min(days_cnt, 5)}/5", 250), ("👑", "أسطورة YOMAK", "إنجاز 25 تمرين", total_ex >= 25, f"{min(total_ex, 25)}/25", 400), ("💎", "المحترف", "إنجاز 100 تمرين", total_ex >= 100, f"{min(total_ex, 100)}/100", 500), ("🔥", "ثلاثية", "التزام 3 أيام متتالية", streak >= 3, f"{min(streak, 3)}/3", 150), ("🗓️", "أسبوع كامل", "التزام 7 أيام متتالية", streak >= 7, f"{min(streak, 7)}/7", 300), ("🏆", "شهر الأساطير", "التزام 30 يوم متتالي", streak >= 30, f"{min(streak, 30)}/30", 800), ("🚶", "المشّاء", f"{stg} خطوة في اليوم", live.get("steps", 0) >= stg, f"{min(live.get('steps', 0), stg)}/{stg}", 100), ("🍽️", "منضبط الأكل", "إكمال كل وجبات اليوم", eaten_all, "اليوم", 100), ("📏", "الدقيق", "سجّل قياسات جسمك", len(u.get("measurements") or []) >= 1, f"{min(len(u.get('measurements') or []), 1)}/1", 80), ("🎯", "وصلت هدفك", "الوصول للوزن المستهدف", target_reached, "—", 500)]
+        badges = [dict(icon=i, title=t, desc=d, unlocked=bool(un), progress=p, points=pt) for i, t, d, un, p, pt in B]
+        pts = sum(b["points"] for b in badges if b["unlocked"]); level = LEVELS[0][1]; nxt = None
+        for idx, (th, nm) in enumerate(LEVELS):
+            if pts >= th: level = nm; nxt = LEVELS[idx+1] if idx+1 < len(LEVELS) else None
+        return badges, pts, level, nxt
+    except Exception:
+        return [], 0, LEVELS[0][1], None
+
 def nz(s):
-    s=str(s).lower()
-    for a,b in (("أ","ا"),("إ","ا"),("آ","ا"),("ى","ي"),("ة","ه")): s=s.replace(a,b)
+    s = str(s).lower()
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ى", "ي"), ("ة", "ه")): s = s.replace(a, b)
     return s
-def has(q,words): return any(nz(w) in q for w in words)
-def ask_yome_ai(prompt,c):
-    q=nz(prompt.strip()); u=c["user"]; name,w,h,goal=u["name"],float(u["weight"]),u["height"],u["goal"]; cfg=u["settings"]; weights=u.get("weights",[]); diff=round(w-weights[0]["w"],1) if len(weights)>1 else 0; protein=round(w*1.8); water_need=round(w*0.033,1); cal,bmi,imin,imax=c["cal"],c["bmi"],c["ideal_min"],c["ideal_max"]
-    if has(q,["سلام","هلا","مرحبا","هاي","hi","hello"]): return f"هلا والله {name} 👋 نورت YOMAK!\nاسألني: (قيم حالتي) أو (وش اكل اليوم) أو (جدولي) أو (ابي انحف) أو (حفزني)"
-    if has(q,["جدولي","ايام التمرين","ايام الراحه","اجازه","راحه"]):
-        work=[d for d in DAY_ORDER if u["schedule"][d]=="workout"]; rest=[d for d in DAY_ORDER if u["schedule"][d]=="rest"]
-        return f"جدولك الأسبوعي يا {name} 📅\n\n🏋️ أيام التمرين ({len(work)}): {'، '.join(work) or 'لا يوجد'}\n😴 أيام الراحة ({len(rest)}): {'، '.join(rest) or 'لا يوجد'}\n\nاليوم {DAY_AR}: {'تمرين 💪' if c['day_type']=='workout' else 'راحة، وقت الاستشفاء 😴'}\n\nتقدر تعدل الجدول من ⚙️ الإعدادات > الجدول."
-    if has(q,["التزام","ستريك","متتاليه","سلسله"]): return f"التزامك 🔥\n\n• سلسلتك الحالية: {c['streak']} يوم\n• أفضل سلسلة: {c['best']} يوم\n\nالسر إنك ما تكسر السلسلة، حتى لو يوم خفيف 💪"
-    if has(q,["زيد","زياده","اسمن","سمن","نحيف","ضعيف"]): return f"خطة الزيادة يا {name} 👑\n\n• وزنك {w} كجم والمثالي {imin}-{imax}\n• سعراتك {cal}\n• بروتينك {protein}غ يوميا\n\n1. كل 5 وجبات ولا تترك وجبة\n2. قبل النوم: زبادي + موز + زبدة فول سوداني\n3. ركز على القرفصاء والضغط والجسر\n4. اشرب {water_need} لتر ماء\n\nوجبة سحرية: رز + دجاج 200غ + بطاطس + عصير مانجو = 850 سعرة 🔥"
-    if has(q,["انحف","نقص","احرق","دهون","كرش","دايت","رجيم"]):
-        tw=cfg.get("target_weight",0) or imax; left=round(w-tw,1); weeks=max(1,round(left/0.5)) if left>0 else 0
-        return f"يلا ننحف يا بطل {name} 🔥\n\n• وزنك {w} كجم، هدفك {tw}\n• باقي {max(left,0)} كجم\n• لو نزلت 0.5 كجم بالأسبوع توصل خلال {weeks} أسبوع\n• سعراتك {cal}\n\n1. كوبين ماء قبل كل وجبة\n2. نام 8 ساعات\n3. امش 15 دقيقة بعد الغداء\n\nممنوع: غازيات وعصيرات معلبة وأكل بعد 10"
-    if has(q,["رخيص","فلوس","ميزانيه"]): return "بروتين رخيص 💪:\n• بيض: 3 بيضات = 18غ\n• عدس وفول: صحن = 15غ\n• تونة: علبة = 25غ\n• زبادي: كوب = 12غ\n\nتجمعها بيوم وتوصل 80غ بـ 15 ريال بس!"
-    if has(q,["بروتين","اكل","وجب","فطور","غداء","عشاء","سعرات","جوع"]):
-        left=c["cal"]-c["eaten"]; meals_txt="\n".join(f"{t}: {d}" for t,d,_ in get_meals(goal,False))
+def has(q, words): return any(nz(w) in q for w in words)
+def ask_yome_ai(prompt, c):
+    q = nz(prompt.strip()); u = c["user"]; name, w, h, goal = u.get("name", "بطل"), float(u.get("weight", 60) or 60), u.get("height", 165), u.get("goal", "ثبات ⚖️")
+    cfg = u.get("settings") if isinstance(u.get("settings"), dict) else {}; weights = u.get("weights") or []
+    diff = round(w - float(weights[0].get("w", w) or w), 1) if len(weights) > 1 else 0; protein = round(w*1.8); water_need = round(w*0.033, 1); cal, bmi, imin, imax = c["cal"], c["bmi"], c["ideal_min"], c["ideal_max"]
+    if has(q, ["سلام", "هلا", "مرحبا", "هاي", "hi", "hello"]): return f"هلا والله {name} 👋 نورت YOMAK!\nاسألني: (قيم حالتي) أو (وش اكل اليوم) أو (جدولي) أو (ابي انحف) أو (حفزني)"
+    if has(q, ["جدولي", "ايام التمرين", "ايام الراحه", "اجازه", "راحه"]):
+        sched = u.get("schedule") or {}; work = [d for d in DAY_ORDER if sched.get(d) == "workout"]; rest = [d for d in DAY_ORDER if sched.get(d) == "rest"]
+        return f"جدولك الأسبوعي يا {name} 📅\n\n🏋️ أيام التمرين ({len(work)}): {'، '.join(work) or 'لا يوجد'}\n😴 أيام الراحة ({len(rest)}): {'، '.join(rest) or 'لا يوجد'}\n\nاليوم {DAY_AR}: {'تمرين 💪' if c['day_type'] == 'workout' else 'راحة، وقت الاستشفاء 😴'}\n\nتقدر تعدل الجدول من ⚙️ الإعدادات > الجدول."
+    if has(q, ["التزام", "ستريك", "متتاليه", "سلسله"]): return f"التزامك 🔥\n\n• سلسلتك الحالية: {c['streak']} يوم\n• أفضل سلسلة: {c['best']} يوم\n\nالسر إنك ما تكسر السلسلة، حتى لو يوم خفيف 💪"
+    if has(q, ["زيد", "زياده", "اسمن", "سمن", "نحيف", "ضعيف"]): return f"خطة الزيادة يا {name} 👑\n\n• وزنك {w} كجم والمثالي {imin}-{imax}\n• سعراتك {cal}\n• بروتينك {protein}غ يوميا\n\n1. كل 5 وجبات ولا تترك وجبة\n2. قبل النوم: زبادي + موز + زبدة فول سوداني\n3. ركز على القرفصاء والضغط والجسر\n4. اشرب {water_need} لتر ماء\n\nوجبة سحرية: رز + دجاج 200غ + بطاطس + عصير مانجو = 850 سعرة 🔥"
+    if has(q, ["انحف", "نقص", "احرق", "دهون", "كرش", "دايت", "رجيم"]):
+        tw = cfg.get("target_weight", 0) or imax; left = round(w - tw, 1); weeks = max(1, round(left/0.5)) if left > 0 else 0
+        return f"يلا ننحف يا بطل {name} 🔥\n\n• وزنك {w} كجم، هدفك {tw}\n• باقي {max(left, 0)} كجم\n• لو نزلت 0.5 كجم بالأسبوع توصل خلال {weeks} أسبوع\n• سعراتك {cal}\n\n1. كوبين ماء قبل كل وجبة\n2. نام 8 ساعات\n3. امش 15 دقيقة بعد الغداء\n\nممنوع: غازيات وعصيرات معلبة وأكل بعد 10"
+    if has(q, ["رخيص", "فلوس", "ميزانيه"]): return "بروتين رخيص 💪:\n• بيض: 3 بيضات = 18غ\n• عدس وفول: صحن = 15غ\n• تونة: علبة = 25غ\n• زبادي: كوب = 12غ\n\nتجمعها بيوم وتوصل 80غ بـ 15 ريال بس!"
+    if has(q, ["بروتين", "اكل", "وجب", "فطور", "غداء", "عشاء", "سعرات", "جوع"]):
+        left = c["cal"] - c["eaten"]; meals_txt = "\n".join(f"{t}: {d}" for t, d, _ in get_meals(goal, False))
         return f"جدولك اليوم يا {name} 🍽️\n\nهدفك {goal} | سعراتك {cal} | أكلت {c['eaten']} | باقي {left} | بروتينك {protein}غ\n\n{meals_txt}\n\nإذا حسيت بجوع اشرب ماء أول، كثير مرات يكون عطش!"
-    if has(q,["تمرين","رياضه","عضل","بطن","صدر","رجل","نصيحه"]): return f"تمارين اليوم {DAY_AR} 🏋️\n\nعندك {c['total']} تمارين، خلصت {c['done']}\n\n• سوّ كل تمرين ببطء، 3 ثواني نزول\n• راحة {cfg['rest_seconds']} ثانية بين المجموعات\n• موزة قبل التمرين بساعة\n• بعد التمرين بروتين خلال ساعة\n\nالترتيب: احماء 2 دقيقة > تمارين كبيرة > بطن آخر شي > تمدد 5 دقائق"
-    if has(q,["وزن","bmi","كتله","مثالي"]):
-        st_txt="- طبيعي ✅" if 18.5<=bmi<=24.9 else "- يحتاج شغل 🔥"
+    if has(q, ["تمرين", "رياضه", "عضل", "بطن", "صدر", "رجل", "نصيحه"]): return f"تمارين اليوم {DAY_AR} 🏋️\n\nعندك {c['total']} تمارين، خلصت {c['done']}\n\n• سوّ كل تمرين ببطء، 3 ثواني نزول\n• راحة {cfg.get('rest_seconds', 45)} ثانية بين المجموعات\n• موزة قبل التمرين بساعة\n• بعد التمرين بروتين خلال ساعة\n\nالترتيب: احماء 2 دقيقة > تمارين كبيرة > بطن آخر شي > تمدد 5 دقائق"
+    if has(q, ["وزن", "bmi", "كتله", "مثالي"]):
+        st_txt = "- طبيعي ✅" if 18.5 <= bmi <= 24.9 else "- يحتاج شغل 🔥"
         return f"تحليل وزنك ⚖️\n\n• وزنك {w} كجم | طولك {h} سم\n• BMI {bmi} {st_txt}\n• المثالي {imin}-{imax} كجم\n• تغيرك {diff} كجم من البداية\n\nوزّن نفسك الصباح بعد الحمام وقبل الأكل."
-    if has(q,["نوم","نعس","تعب","ارق","ماء","موي","عطش","خطوات","مشي"]): return f"نوم وماء وحركة 😴💧\n\nماء: شربت {c['water']} من {cfg['water_goal']} (تحتاج حوالي {water_need} لتر)\nنوم: {c['sleep']} ساعات (هدفك {cfg['sleep_goal']})\nخطوات: {c['steps']} من {cfg['steps_goal']}\n\n• لا قهوة بعد العصر\n• لا جوال قبل النوم بنص ساعة\n• حليب دافئ + موزة قبل النوم"
-    if has(q,["تحفيز","حفز","كسل","ملل","طفشت","استسلم","صعب"]): return f"{name} اسمعني ❤️\n\nكل الأبطال بدوا من الصفر زيك. الفرق إنهم ما وقفوا.\n\nتحدي اليوم: سوّ تمرين واحد بس. إذا سويته بتكمل الباقي لحالك لأن الحماس يجي بعد البداية.\n\nأنا معك، يلا نبدأ؟ 💪"
-    if has(q,["تقييم","قيم","حالتي","تحليل","تقرير","وضعي"]): return f"تقييم Yome AI لك يا {name} 📊\n\n• الوزن {w} كجم | BMI {bmi} | المثالي {imin}-{imax}\n• سعراتك {cal} (أكلت {c['eaten']}) | بروتينك {protein}غ\n• تمارين {c['done']}/{c['total']} | ماء {c['water']}/{cfg['water_goal']} | نوم {c['sleep']} س\n• التزامك {c['streak']} يوم متتالي 🔥\n• هدفك {goal}\n\nاستمر كذا وبتوصل قبل ما تتوقع 👑"
-    return f"فهمت عليك يا {name} ✨\n\nوزنك {w} كجم، هدفك {goal}، سعراتك {cal}\n• ماء {c['water']}/{cfg['water_goal']}\n• تمارين {DAY_AR} ({c['done']}/{c['total']})\n• بروتينك {protein}غ\n\nجرب: (قيم حالتي) (جدولي) (ابي انحف) (وش اكل اليوم) (حفزني)"
+    if has(q, ["نوم", "نعس", "تعب", "ارق", "ماء", "موي", "عطش", "خطوات", "مشي"]): return f"نوم وماء وحركة 😴💧\n\nماء: شربت {c['water']} من {cfg.get('water_goal', 8)} (تحتاج حوالي {water_need} لتر)\nنوم: {c['sleep']} ساعات (هدفك {cfg.get('sleep_goal', 8)})\nخطوات: {c['steps']} من {cfg.get('steps_goal', 8000)}\n\n• لا قهوة بعد العصر\n• لا جوال قبل النوم بنص ساعة\n• حليب دافئ + موزة قبل النوم"
+    if has(q, ["تحفيز", "حفز", "كسل", "ملل", "طفشت", "استسلم", "صعب"]): return f"{name} اسمعني ❤️\n\nكل الأبطال بدوا من الصفر زيك. الفرق إنهم ما وقفوا.\n\nتحدي اليوم: سوّ تمرين واحد بس. إذا سويته بتكمل الباقي لحالك لأن الحماس يجي بعد البداية.\n\nأنا معك، يلا نبدأ؟ 💪"
+    if has(q, ["تقييم", "قيم", "حالتي", "تحليل", "تقرير", "وضعي"]): return f"تقييم Yome AI لك يا {name} 📊\n\n• الوزن {w} كجم | BMI {bmi} | المثالي {imin}-{imax}\n• سعراتك {cal} (أكلت {c['eaten']}) | بروتينك {protein}غ\n• تمارين {c['done']}/{c['total']} | ماء {c['water']}/{cfg.get('water_goal', 8)} | نوم {c['sleep']} س\n• التزامك {c['streak']} يوم متتالي 🔥\n• هدفك {goal}\n\nاستمر كذا وبتوصل قبل ما تتوقع 👑"
+    return f"فهمت عليك يا {name} ✨\n\nوزنك {w} كجم، هدفك {goal}، سعراتك {cal}\n• ماء {c['water']}/{cfg.get('water_goal', 8)}\n• تمارين {DAY_AR} ({c['done']}/{c['total']})\n• بروتينك {protein}غ\n\nجرب: (قيم حالتي) (جدولي) (ابي انحف) (وش اكل اليوم) (حفزني)"
 
 st.markdown("""
 <style>
@@ -395,12 +452,10 @@ h1,h2,h3,h4,.stMarkdown p,.stMarkdown li,[data-testid="stWidgetLabel"] p,[data-t
 for k, v in [("user", None), ("udata", None), ("show_reg", False), ("water", 0), ("done", set()), ("meals", set()), ("extra_food", []), ("loaded_day", None), ("yome_chat", []), ("alt_meal_mode", False), ("lang", "ar")]:
     if k not in st.session_state: st.session_state[k] = v
 def logout():
-    # نحفظ اللغة قبل الخروج عشان ترجع نفسها لما يدخل
     lang_now = get_lang()
     st.session_state.user=None; st.session_state.udata=None; st.session_state.loaded_day=None; st.session_state.yome_chat=[]
     st.session_state["lang"] = lang_now
 
-# ── زر اللغة فوق - يظهر حتى قبل الدخول ──
 cur_lang_top = get_lang()
 lt1, lt2 = st.columns(2)
 with lt1:
@@ -413,8 +468,7 @@ with lt2:
 if st.session_state.user is None:
     lang_now = get_lang()
     hero_sub = "تطبيقك الذكي للرياضة • التغذية • العادات • Yome AI" if lang_now == "ar" else "Your Smart App for Fitness • Nutrition • Habits • Yome AI"
-    hero_free = T("free")
-    st.markdown(f"""<div class="hero"><h1>YOMAK</h1><p>{hero_sub}</p><div class="hero-badge">📅 {DAY_AR} • {DATE_STR}</div><div style="margin-top:12px; font-weight:800;">{hero_free}</div></div>""", unsafe_allow_html=True)
+    st.markdown(f"""<div class="hero"><h1>YOMAK</h1><p>{hero_sub}</p><div class="hero-badge">📅 {DAY_AR} • {DATE_STR}</div><div style="margin-top:12px; font-weight:800;">{T('free')}</div></div>""", unsafe_allow_html=True)
     t1,t2=st.columns(2)
     with t1:
         if st.button(T("login"), key="go_login", **BTN): st.session_state.show_reg=False
@@ -429,12 +483,11 @@ if st.session_state.user is None:
             elif not found: st.error(f"⚠️ {'ما لقيت حساب باسم' if lang_now=='ar' else 'No account found for'} '{u_input}'")
             elif not check_pw(lp, found): st.error("⚠️ كلمة السر غلط / Wrong password")
             else:
-                st.session_state.udata=ensure_user(found)
-                # لو حسابه قديم ما فيه لغة، خذ لغة الجلسة الحالية
-                if "lang" not in st.session_state.udata.get("settings", {}):
-                    st.session_state.udata["settings"]["lang"] = st.session_state.get("lang", "ar")
-                    put_user(u_input, st.session_state.udata)
-                st.session_state.user=u_input; st.session_state.loaded_day=None; st.session_state.yome_chat=[]; st.success("تم الدخول ✅ / Logged in ✅"); st.rerun()
+                fixed = ensure_user(found)
+                if "lang" not in (fixed.get("settings") or {}):
+                    fixed["settings"]["lang"] = st.session_state.get("lang", "ar")
+                    put_user(u_input, fixed)
+                st.session_state.udata=fixed; st.session_state.user=u_input; st.session_state.loaded_day=None; st.session_state.yome_chat=[]; st.success("تم الدخول ✅ / Logged in ✅"); st.rerun()
     else:
         st.markdown(f"<div class='glass' style='text-align:center;'><h3>{T('new_title')}</h3><p class='muted'>{'مجاني بالكامل - كل الميزات لك' if lang_now=='ar' else 'Fully free - All features for you'}</p></div>", unsafe_allow_html=True)
         c1,c2=st.columns(2)
@@ -448,7 +501,6 @@ if st.session_state.user is None:
             elif get_user(key) is not None: st.error("⚠️ اسم المستخدم مسجل مسبقاً / Username already taken")
             else:
                 salt,digest=hash_pw(r_pw)
-                # أول حساب: لغته = اللغة الحالية اللي اختارها قبل التسجيل (الافتراضي عربي)
                 new_user=ensure_user({"name":r_name.strip(),"salt":salt,"hash":digest,"age":int(r_age),"gender":r_gender,"height":int(r_h),"weight":float(r_w),"goal":r_goal,"created":TODAY_ISO,"weights":[{"date":TODAY_ISO,"w":float(r_w)}],"workouts":[],"daily":[]})
                 new_user["settings"]["lang"] = st.session_state.get("lang", "ar")
                 put_user(key,new_user); st.session_state.udata=new_user; st.session_state.user=key; st.session_state.loaded_day=None; st.session_state.yome_chat=[]; st.rerun()
@@ -458,20 +510,23 @@ if st.session_state.udata is None:
     _fresh=get_user(st.session_state.user)
     if not _fresh: logout(); st.rerun()
     st.session_state.udata=ensure_user(_fresh)
-user=st.session_state.udata; uname=st.session_state.user; cfg=user["settings"]
-# مزامنة لغة الجلسة مع لغة الحساب المحفوظة
-if cfg.get("lang") in ["ar","en"]:
-    st.session_state["lang"] = cfg["lang"]
+user=st.session_state.udata
+if not isinstance(user, dict): user={}
+user=ensure_user(user); st.session_state.udata=user
+uname=st.session_state.user; cfg=user["settings"]
+if cfg.get("lang") in ["ar","en"]: st.session_state["lang"] = cfg["lang"]
 tag=f"{uname}_{TODAY_ISO}"
 if st.session_state.loaded_day!=tag:
-    rec0=user["daily"].get(TODAY_ISO,{})
-    st.session_state.water=rec0.get("water",0); st.session_state.done=set(rec0.get("done",[])); st.session_state.meals=set(rec0.get("meals",[])); st.session_state.extra_food=list(rec0.get("extra_food",[]))
-    st.session_state["sleep_in"]=int(rec0.get("sleep",0)); st.session_state["steps_in"]=int(rec0.get("steps",0)); st.session_state["mood_in"]=rec0.get("mood","—") if rec0.get("mood","—") in MOODS else "—"; st.session_state["note_in"]=rec0.get("note",""); st.session_state.loaded_day=tag
+    rec0=(user.get("daily") or {}).get(TODAY_ISO, {}) or {}
+    if not isinstance(rec0, dict): rec0={}
+    st.session_state.water=int(rec0.get("water",0) or 0); st.session_state.done=set(rec0.get("done",[]) or []); st.session_state.meals=set(rec0.get("meals",[]) or []); st.session_state.extra_food=list(rec0.get("extra_food",[]) or [])
+    st.session_state["sleep_in"]=int(rec0.get("sleep",0) or 0); st.session_state["steps_in"]=int(rec0.get("steps",0) or 0); st.session_state["mood_in"]=rec0.get("mood","—") if rec0.get("mood","—") in MOODS else "—"; st.session_state["note_in"]=rec0.get("note","") or ""; st.session_state.loaded_day=tag
 def live_rec(): return {"water":st.session_state.water,"sleep":st.session_state.get("sleep_in",0),"steps":st.session_state.get("steps_in",0),"mood":st.session_state.get("mood_in","—"),"note":st.session_state.get("note_in",""),"done":sorted(st.session_state.done),"meals":sorted(st.session_state.meals),"extra_food":list(st.session_state.extra_food)}
 def save_day():
     u=st.session_state.udata
-    if not u: return
-    rec=live_rec(); u["daily"][TODAY_ISO]=rec; ex=[w for w in u.get("workouts",[]) if w.get("date")!=TODAY_ISO]
+    if not isinstance(u, dict): return
+    if not isinstance(u.get("daily"), dict): u["daily"]={}
+    rec=live_rec(); u["daily"][TODAY_ISO]=rec; ex=[w for w in (u.get("workouts") or []) if isinstance(w, dict) and w.get("date")!=TODAY_ISO]
     if rec["done"]: ex.append({"date":TODAY_ISO,"day":DAY_AR,"count":len(rec["done"])})
     u["workouts"]=ex; put_user(st.session_state.user,u)
 def toggle_ex(i):
@@ -488,12 +543,12 @@ def del_extra_food(i):
     if 0<=i<len(st.session_state.extra_food): st.session_state.extra_food.pop(i); save_day()
 def toggle_alt(): st.session_state.alt_meal_mode=not st.session_state.alt_meal_mode
 def set_preset(days): st.session_state["sch_workdays"]=list(days)
-def auto_water_goal(): st.session_state["set_water"]=int(max(4,min(20,round(float(user["weight"])*33/250))))
-name,age,height,weight,goal=user["name"],user["age"],user["height"],float(user["weight"]),user["goal"]
+def auto_water_goal(): st.session_state["set_water"]=int(max(4,min(20,round(float(user.get("weight",60) or 60)*33/250))))
+name,age,height,weight,goal=user.get("name","بطل"),user.get("age",18),user.get("height",165),float(user.get("weight",60) or 60),user.get("goal","ثبات ⚖️")
 ideal_min,ideal_max=calc_ideal(height); bmi=calc_bmi(weight,height); cal=calc_cal(user); protein_g=round(weight*1.8); fat_g=round(cal*0.25/9); carb_g=max(round((cal-protein_g*4-fat_g*9)/4),0)
-day_type=user["schedule"].get(DAY_AR,"workout"); todays_plan=plan_for(user,DAY_AR); current_meals=get_meals(goal,st.session_state.alt_meal_mode)
-eaten=(sum(parse_cal(current_meals[i][2]) for i in st.session_state.meals if i<len(current_meals))+sum(int(x.get("cal",0)) for x in st.session_state.extra_food))
-live=live_rec(); today_score=day_score(user,live,DAY_AR); streak,best_streak=calc_streaks(user); tw=float(cfg.get("target_weight",0) or 0); start_w=user["weights"][0]["w"] if user["weights"] else weight
+day_type=(user.get("schedule") or {}).get(DAY_AR,"workout"); todays_plan=plan_for(user,DAY_AR); current_meals=get_meals(goal,st.session_state.alt_meal_mode)
+eaten=(sum(parse_cal(current_meals[i][2]) for i in st.session_state.meals if i<len(current_meals))+sum(int(x.get("cal",0) or 0) for x in st.session_state.extra_food if isinstance(x, dict)))
+live=live_rec(); today_score=day_score(user,live,DAY_AR); streak,best_streak=calc_streaks(user); tw=float(cfg.get("target_weight",0) or 0); start_w=float((user.get("weights") or [{"w":weight}])[0].get("w",weight) or weight)
 if tw>0: target_reached=(weight<=tw) if "نقصان" in goal else (weight>=tw) if "زيادة" in goal else abs(weight-tw)<=0.5
 else: target_reached=False
 all_meals_done=len(st.session_state.meals)>=len(current_meals) and len(current_meals)>0
@@ -507,7 +562,7 @@ def render_home():
     st.markdown(f"""<div class="glass"><div class="section-title">{T('today')}: {DAY_AR} {type_html}</div><div class="muted">⚡ {'إنجازك اليومي' if get_lang()=='ar' else 'Your daily progress'}: {today_score}% — {esc(random.choice(QUOTES))}</div>{bar(today_score)}<div>{'🏋️ التمارين' if day_type=='workout' else '🧘 الاستشفاء'}: {len(st.session_state.done)}/{len(todays_plan)}</div>{bar(ex_pct)}<div>💧 {'الماء' if get_lang()=='ar' else 'Water'}: {st.session_state.water}/{cfg['water_goal']}</div>{bar(water_pct,'#38BDF8')}<div>🍽️ {'السعرات' if get_lang()=='ar' else 'Calories'}: {eaten}/{cal}</div>{bar(cal_pct,'linear-gradient(90deg,#F59E0B,#EF4444)')}</div>""", unsafe_allow_html=True)
     chips=""
     for d in DAY_ORDER:
-        w_=user["schedule"][d]=="workout"; cls="chip chip-work" if w_ else "chip chip-rest"
+        w_=(user.get("schedule") or {}).get(d)=="workout"; cls="chip chip-work" if w_ else "chip chip-rest"
         if d==DAY_AR: cls+=" chip-today"
         chips+=f"<div class='{cls}'>{d}<br>{'🏋️' if w_ else '😴'}</div>"
     st.markdown(f"<div class='glass'><div class='section-title'>{T('week_plan')}</div><div class='week-strip'>{chips}</div></div>", unsafe_allow_html=True)
@@ -524,9 +579,9 @@ def rest_timer(sec):
     components.html(page,height=190)
 
 def render_workouts():
-    view=st.selectbox(T("choose_day"),DAY_ORDER,index=DAY_ORDER.index(DAY_AR),key="view_day"); is_today=view==DAY_AR; vtype=user["schedule"][view]; plan=plan_for(user,view)
+    view=st.selectbox(T("choose_day"),DAY_ORDER,index=DAY_ORDER.index(DAY_AR),key="view_day"); is_today=view==DAY_AR; vtype=(user.get("schedule") or {}).get(view,"workout"); plan=plan_for(user,view)
     badge="<span class='tag tag-work'>🏋️ تمرين</span>" if vtype=="workout" else "<span class='tag tag-rest'>😴 راحة</span>"
-    src=user["plan_map"].get(view,"auto"); src_txt=""
+    src=(user.get("plan_map") or {}).get(view,"auto"); src_txt=""
     if vtype=="workout":
         real=AUTO_PLAN[view] if src not in PLAN_NAMES else src; src_txt=f" — خطة {real}: {PLAN_LABEL[real]}"
     st.markdown(f"<div class='glass'><div class='section-title'>🏋️ {view} {badge}{src_txt}</div></div>", unsafe_allow_html=True)
@@ -543,8 +598,8 @@ def render_workouts():
         a,b=st.columns(2)
         with a: st.button(T("all_done"), key="all_done", on_click=mark_all, args=(len(plan),), **BTN)
         with b: st.button(T("reset"), key="clr_done", on_click=clear_ex, **BTN)
-    st.markdown(f"### {T('rest_timer')}"); rest_timer(int(cfg["rest_seconds"]))
-    if user["workouts"]:
+    st.markdown(f"### {T('rest_timer')}"); rest_timer(int(cfg.get("rest_seconds",45) or 45))
+    if user.get("workouts"):
         st.markdown("### 🗂️ آخر جلساتك / Last Sessions"); wdf=pd.DataFrame(user["workouts"][-8:][::-1]); wdf=wdf[["date","day","count"]]; wdf.columns=["التاريخ / Date","اليوم / Day","عدد التمارين / Count"]; show_df(wdf)
 
 def render_nutrition():
@@ -563,30 +618,31 @@ def render_nutrition():
     with f2: st.number_input("السعرات / Calories",0,3000,step=10,key="food_cal")
     with f3: st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True); st.button(T("add"), key="add_food", on_click=add_extra_food, **BTN)
     for i,x in enumerate(st.session_state.extra_food):
+        if not isinstance(x, dict): continue
         a,b=st.columns([4,1])
-        with a: st.markdown(f"<div class='meal'><div>🍴 {esc(x['name'])}</div><div class='meal-cal'>🔥 {x['cal']} سعرة / cal</div></div>", unsafe_allow_html=True)
+        with a: st.markdown(f"<div class='meal'><div>🍴 {esc(x.get('name',''))}</div><div class='meal-cal'>🔥 {x.get('cal',0)} سعرة / cal</div></div>", unsafe_allow_html=True)
         with b: st.button(T("delete"), key=f"delfood{i}", on_click=del_extra_food, args=(i,), **BTN)
 
 def render_habits():
-    wg=cfg["water_goal"]; st.markdown(f"### {T('water')}"); w_now=st.session_state.water; glasses="🥤"*min(w_now,wg)+"▫️"*max(wg-w_now,0)+("💦"*(w_now-wg) if w_now>wg else "")
+    wg=cfg.get("water_goal",8); st.markdown(f"### {T('water')}"); w_now=st.session_state.water; glasses="🥤"*min(w_now,wg)+"▫️"*max(wg-w_now,0)+("💦"*(w_now-wg) if w_now>wg else "")
     st.markdown(f"<div class='glass'><div style='font-size:1.4rem;'>{glasses}</div><div><b>{w_now} / {wg}</b> {'كوب' if get_lang()=='ar' else 'cups'}</div>{bar(w_now/max(wg,1)*100,'#38BDF8')}</div>", unsafe_allow_html=True)
     a,b=st.columns(2)
     with a: st.button(T("water_add"), key="hab_w", on_click=add_water, args=(1,), **BTN)
     with b: st.button(T("water_sub"), key="hab_wm", on_click=add_water, args=(-1,), **BTN)
     st.markdown(f"### {T('sleep')}"); st.slider("ساعات نومك / Sleep hours (0 = not recorded)",0,12,key="sleep_in",on_change=save_day)
-    st.markdown(f"### {T('steps')}"); st.number_input("عدد خطواتك اليوم / Steps today",0,60000,step=500,key="steps_in",on_change=save_day); st.markdown(bar(st.session_state.steps_in/max(cfg["steps_goal"],1)*100,'#34D399'), unsafe_allow_html=True); st.caption(f"{'الهدف' if get_lang()=='ar' else 'Goal'}: {cfg['steps_goal']} {'خطوة' if get_lang()=='ar' else 'steps'}")
+    st.markdown(f"### {T('steps')}"); st.number_input("عدد خطواتك اليوم / Steps today",0,60000,step=500,key="steps_in",on_change=save_day); st.markdown(bar(st.session_state.steps_in/max(cfg.get("steps_goal",8000),1)*100,'#34D399'), unsafe_allow_html=True); st.caption(f"{'الهدف' if get_lang()=='ar' else 'Goal'}: {cfg.get('steps_goal',8000)} {'خطوة' if get_lang()=='ar' else 'steps'}")
     st.markdown(f"### {T('mood')}"); st.selectbox("كيف مزاجك اليوم؟ / How is your mood?",MOODS,key="mood_in",on_change=save_day); st.text_area("📝 ملاحظة اليوم / Today note",key="note_in",height=90,placeholder="كيف كان تمرينك؟ / How was your workout?...")
     if st.button(T("save_habits"), key="save_habits", **BTN): save_day(); st.success("تم الحفظ 💪 / Saved 💪")
 
 def render_progress():
-    t_w,t_m,t_h=st.tabs(["⚖️ الوزن / Weight","📏 القياسات / Measurements","📅 السجل / History"]); weights=sorted(user["weights"],key=lambda x: x["date"])
+    t_w,t_m,t_h=st.tabs(["⚖️ الوزن / Weight","📏 القياسات / Measurements","📅 السجل / History"]); weights=sorted(user.get("weights") or [],key=lambda x: x.get("date",""))
     with t_w:
         diff_total=round(weight-start_w,1); st.markdown(f"""<div class="glass"><div>{'الوزن المثالي لطولك' if get_lang()=='ar' else 'Ideal weight for your height'} ({height} {'سم' if get_lang()=='ar' else 'cm'}): <b style="color:#34D399;">{ideal_min} - {ideal_max} {'كجم' if get_lang()=='ar' else 'kg'}</b></div><div>{'البداية' if get_lang()=='ar' else 'Start'}: <b>{start_w}</b> | {'الآن' if get_lang()=='ar' else 'Now'}: <b>{weight}</b> | {'التغير' if get_lang()=='ar' else 'Change'}: <b style="color:#FBBF24;">{diff_total}</b></div></div>""", unsafe_allow_html=True)
         if tw>0 and start_w!=tw:
             pct=(start_w-weight)/(start_w-tw)*100; st.markdown(f"🎯 {'تقدمك نحو الوزن المستهدف' if get_lang()=='ar' else 'Progress to target'} ({tw}): **{max(0,min(100,int(pct)))}%**"); st.markdown(bar(pct,'linear-gradient(90deg,#34D399,#10B981)'), unsafe_allow_html=True)
         new_w=st.number_input("سجّل وزن اليوم (كجم) / Log today weight (kg) ⚖️",20.0,200.0,float(weight),step=0.1,key="new_w")
         if st.button("💾 حفظ وزن اليوم / Save Today Weight", key="save_w", **BTN):
-            updated=[x for x in user["weights"] if x.get("date")!=TODAY_ISO]; updated.append({"date":TODAY_ISO,"w":float(new_w)}); updated.sort(key=lambda x: x["date"]); user["weights"]=updated; user["weight"]=updated[-1]["w"]; put_user(uname,user); st.success(f"تم تحديث وزن اليوم إلى {new_w} كجم 🎉"); st.rerun()
+            updated=[x for x in (user.get("weights") or []) if isinstance(x, dict) and x.get("date")!=TODAY_ISO]; updated.append({"date":TODAY_ISO,"w":float(new_w)}); updated.sort(key=lambda x: x.get("date","")); user["weights"]=updated; user["weight"]=updated[-1]["w"]; put_user(uname,user); st.success(f"تم تحديث وزن اليوم إلى {new_w} كجم 🎉"); st.rerun()
         if weights:
             dfw=pd.DataFrame(weights); dfw["date"]=pd.to_datetime(dfw["date"]); line=alt.Chart(dfw).mark_line(point=alt.OverlayMarkDef(color="#FBBF24",size=90),color="#C084FC",strokeWidth=3.5).encode(x=alt.X("date:T",title="التاريخ / Date"),y=alt.Y("w:Q",title="الوزن / Weight",scale=alt.Scale(zero=False)),tooltip=[alt.Tooltip("date:T",title="التاريخ"),alt.Tooltip("w:Q",title="الوزن")]).properties(height=270)
             if tw>0: line=line+alt.Chart(pd.DataFrame({"y":[tw]})).mark_rule(strokeDash=[6,4],color="#34D399").encode(y="y:Q")
@@ -597,9 +653,9 @@ def render_progress():
         with m2: m_arm=st.number_input("الذراع / Arm",0.0,100.0,0.0,step=0.5,key="m_arm"); m_hip=st.number_input("الورك / Hip",0.0,200.0,0.0,step=0.5,key="m_hip")
         if st.button("💾 حفظ القياسات / Save Measurements", key="save_m", **BTN):
             if max(m_waist,m_chest,m_arm,m_hip)<=0: st.warning("أدخل قياس واحد على الأقل / Enter at least one")
-            else: user["measurements"]=[x for x in user["measurements"] if x["date"]!=TODAY_ISO]; user["measurements"].append({"date":TODAY_ISO,"waist":m_waist,"chest":m_chest,"arm":m_arm,"hip":m_hip}); put_user(uname,user); st.success("تم حفظ القياسات 📏 / Saved 📏"); st.rerun()
-        if user["measurements"]:
-            mdf=pd.DataFrame(sorted(user["measurements"],key=lambda x: x["date"])); names={"waist":"الخصر","chest":"الصدر","arm":"الذراع","hip":"الورك"}; long=mdf.melt(id_vars="date",value_vars=list(names.keys()),var_name="part",value_name="cm"); long=long[long["cm"]>0]; long["part"]=long["part"].map(names); long["date"]=pd.to_datetime(long["date"]); mch=alt.Chart(long).mark_line(point=True,strokeWidth=3).encode(x=alt.X("date:T",title="التاريخ"),y=alt.Y("cm:Q",title="سم",scale=alt.Scale(zero=False)),color=alt.Color("part:N",title="القياس"),tooltip=["part","cm"]).properties(height=250); show_chart(style_chart(mch)); show_df(mdf.rename(columns={"date":"التاريخ",**names}).iloc[::-1])
+            else: user["measurements"]=[x for x in (user.get("measurements") or []) if isinstance(x, dict) and x.get("date")!=TODAY_ISO]; user["measurements"].append({"date":TODAY_ISO,"waist":m_waist,"chest":m_chest,"arm":m_arm,"hip":m_hip}); put_user(uname,user); st.success("تم حفظ القياسات 📏 / Saved 📏"); st.rerun()
+        if user.get("measurements"):
+            mdf=pd.DataFrame(sorted(user["measurements"],key=lambda x: x.get("date",""))); names={"waist":"الخصر","chest":"الصدر","arm":"الذراع","hip":"الورك"}; long=mdf.melt(id_vars="date",value_vars=list(names.keys()),var_name="part",value_name="cm"); long=long[long["cm"]>0]; long["part"]=long["part"].map(names); long["date"]=pd.to_datetime(long["date"]); mch=alt.Chart(long).mark_line(point=True,strokeWidth=3).encode(x=alt.X("date:T",title="التاريخ"),y=alt.Y("cm:Q",title="سم",scale=alt.Scale(zero=False)),color=alt.Color("part:N",title="القياس"),tooltip=["part","cm"]).properties(height=250); show_chart(style_chart(mch)); show_df(mdf.rename(columns={"date":"التاريخ",**names}).iloc[::-1])
     with t_h:
         n_days=st.selectbox("الفترة / Period",[7,14,30],index=1,format_func=lambda x: f"آخر {x} يوم / Last {x} days",key="hist_n"); rows=history_rows(user,n_days); hdf=pd.DataFrame(rows); active=hdf[hdf["score"]>0]; m1,m2,m3,m4=st.columns(4); m1.metric("متوسط الإنجاز / Avg",f"{int(hdf['score'].mean())}%"); m2.metric("جلسات / Sessions",int((hdf["ex"]>0).sum())); m3.metric("متوسط الماء / Avg Water",round(float(active["water"].mean()),1) if len(active) else 0); m4.metric("أفضل سلسلة / Best",f"{best_streak} يوم / days")
         hch=alt.Chart(hdf).mark_area(line={"color":"#C084FC"},color="rgba(168,85,247,0.3)").encode(x=alt.X("date:N",title=None,sort=None),y=alt.Y("score:Q",scale=alt.Scale(domain=[0,100]),title="الإنجاز % / Progress %"),tooltip=["date","score","water","ex","steps"]).properties(height=220); show_chart(style_chart(hch)); view_df=hdf.rename(columns={"date":"التاريخ","day":"اليوم","score":"الإنجاز %","water":"الماء","ex":"التمارين","steps":"الخطوات","sleep":"النوم"}).iloc[::-1]; show_df(view_df)
@@ -608,17 +664,18 @@ def render_progress():
         with d2: safe={k:v for k,v in user.items() if k not in ("salt","hash")}; st.download_button("⬇️ نسخة احتياطية JSON / Backup JSON",json.dumps(safe,ensure_ascii=False,indent=2).encode("utf-8"),file_name="yomak_backup.json",mime="application/json",key="dl_json",**BTN)
 
 def _weight_on(date_iso):
-    ws=sorted(user["weights"],key=lambda x: x["date"]); val=None
+    ws=sorted(user.get("weights") or [],key=lambda x: x.get("date","")); val=None
     for w in ws:
-        if w["date"]<=date_iso: val=w["w"]
-    return val if val is not None else (ws[0]["w"] if ws else weight)
+        if isinstance(w, dict) and w.get("date","")<=date_iso: val=w.get("w")
+    return val if val is not None else (ws[0].get("w",weight) if ws else weight)
 def _period_stats(start_d,end_d):
     days=[]; cur=start_d
     while cur<=end_d: days.append(cur); cur+=timedelta(days=1)
     total_ex=0; total_water=0; total_steps=0; total_sleep=0; total_meals=0; active_days=0; total_score=0
     for d in days:
-        rec=user["daily"].get(str(d)) or {}
-        if rec: active_days+=1; total_ex+=len(rec.get("done",[])); total_water+=rec.get("water",0); total_steps+=rec.get("steps",0); total_sleep+=rec.get("sleep",0); total_meals+=len(rec.get("meals",[])); total_score+=day_score(user,rec,day_ar_of(d))
+        rec=(user.get("daily") or {}).get(str(d)) or {}
+        if not isinstance(rec, dict): rec={}
+        if rec: active_days+=1; total_ex+=len(rec.get("done",[]) or []); total_water+=rec.get("water",0) or 0; total_steps+=rec.get("steps",0) or 0; total_sleep+=rec.get("sleep",0) or 0; total_meals+=len(rec.get("meals",[]) or []); total_score+=day_score(user,rec,day_ar_of(d))
     return {"days":days,"active":active_days,"ex":total_ex,"water":total_water,"steps":total_steps,"sleep":total_sleep,"meals":total_meals,"avg_score":round(total_score/max(active_days,1),1) if active_days else 0}
 def render_reports():
     st.markdown(f"## {T('reports_title')}")
@@ -632,31 +689,33 @@ def render_reports():
     else: start=TODAY_DATE+timedelta(days=1); end=TODAY_DATE+timedelta(days=365); is_past=False; label="السنة الجاية / Next Year"
     st.markdown(f"<div class='glass'><b>📅 {'الفترة' if get_lang()=='ar' else 'Period'}:</b> {start} {'إلى' if get_lang()=='ar' else 'to'} {end} | <b>{'الهدف' if get_lang()=='ar' else 'Goal'}:</b> {esc(goal)} | <b>{'السعرات' if get_lang()=='ar' else 'Calories'}:</b> {cal} | <b>{'البروتين' if get_lang()=='ar' else 'Protein'}:</b> {protein_g}g</div>", unsafe_allow_html=True)
     if is_past:
-        stats=_period_stats(start,end); w_start=_weight_on(str(start)); w_end=_weight_on(str(end)); diff=round(w_end-w_start,1); diff_txt=f"زدت {abs(diff)} كجم 📈 / Gained {abs(diff)} kg 📈" if diff>0 else (f"نقصت {abs(diff)} كجم 🔥 / Lost {abs(diff)} kg 🔥" if diff<0 else "ثابت ⚖️ / Same ⚖️")
+        stats=_period_stats(start,end); w_start=_weight_on(str(start)); w_end=_weight_on(str(end)); diff=round(float(w_end)-float(w_start),1); diff_txt=f"زدت {abs(diff)} كجم 📈 / Gained {abs(diff)} kg 📈" if diff>0 else (f"نقصت {abs(diff)} كجم 🔥 / Lost {abs(diff)} kg 🔥" if diff<0 else "ثابت ⚖️ / Same ⚖️")
         meals_list=get_meals(goal,False); meal_cal=sum(parse_cal(m[2]) for m in meals_list)
         st.markdown(f"""<div class="stats-grid"><div class="stat-card"><div class="stat-title">⚖️ {'وزنك أول الفترة' if get_lang()=='ar' else 'Start Weight'}</div><div class="stat-val">{w_start}</div></div><div class="stat-card"><div class="stat-title">⚖️ {'وزنك آخر الفترة' if get_lang()=='ar' else 'End Weight'}</div><div class="stat-val">{w_end}</div></div><div class="stat-card"><div class="stat-title">📊 {'التغير' if get_lang()=='ar' else 'Change'}</div><div class="stat-val">{diff_txt}</div></div><div class="stat-card"><div class="stat-title">🏋️ {'إجمالي التمارين' if get_lang()=='ar' else 'Total Workouts'}</div><div class="stat-val">{stats['ex']}</div></div><div class="stat-card"><div class="stat-title">💧 {'إجمالي الماء' if get_lang()=='ar' else 'Total Water'}</div><div class="stat-val">{stats['water']}</div></div><div class="stat-card"><div class="stat-title">📊 {'متوسط الإنجاز' if get_lang()=='ar' else 'Avg Progress'}</div><div class="stat-val">{stats['avg_score']}%</div></div></div>""", unsafe_allow_html=True)
         st.markdown(f"### 🍽️ {'الأكل في' if get_lang()=='ar' else 'Food in'} {label}\n- **{'سعراتك اليومية' if get_lang()=='ar' else 'Daily calories'}:** {cal}\n- **{'وجباتك اليومية' if get_lang()=='ar' else 'Daily meals'}:** {meal_cal} ({len(meals_list)} {'وجبات' if get_lang()=='ar' else 'meals'})\n- **{'مجموع الوجبات المسجلة' if get_lang()=='ar' else 'Logged meals'}:** {stats['meals']}\n- **{'متوسط النوم' if get_lang()=='ar' else 'Avg sleep'}:** {round(stats['sleep']/max(stats['active'],1),1)} | **{'متوسط الخطوات' if get_lang()=='ar' else 'Avg steps'}:** {int(stats['steps']/max(stats['active'],1)) if stats['active'] else 0}\n- **{'أيام الالتزام' if get_lang()=='ar' else 'Active days'}:** {stats['active']} {'من' if get_lang()=='ar' else 'of'} {len(stats['days'])}")
         rows=[]
         for d in stats["days"]:
-            rec=user["daily"].get(str(d)) or {}; rows.append({"التاريخ / Date":str(d),"اليوم / Day":day_ar_of(d),"الإنجاز % / Progress":day_score(user,rec,day_ar_of(d)) if rec else 0,"التمارين / Workouts":len(rec.get("done",[])) if rec else 0,"الماء / Water":rec.get("water",0) if rec else 0,"الوجبات / Meals":len(rec.get("meals",[])) if rec else 0,"النوم / Sleep":rec.get("sleep",0) if rec else 0})
+            rec=(user.get("daily") or {}).get(str(d)) or {}
+            if not isinstance(rec, dict): rec={}
+            rows.append({"التاريخ / Date":str(d),"اليوم / Day":day_ar_of(d),"الإنجاز % / Progress":day_score(user,rec,day_ar_of(d)) if rec else 0,"التمارين / Workouts":len(rec.get("done",[]) or []) if rec else 0,"الماء / Water":rec.get("water",0) or 0 if rec else 0,"الوجبات / Meals":len(rec.get("meals",[]) or []) if rec else 0,"النوم / Sleep":rec.get("sleep",0) or 0 if rec else 0})
         show_df(pd.DataFrame(rows))
         c1,c2=st.columns(2)
         with c1: print_btn("past_"+label)
         with c2: st.download_button("⬇️ تحميل التقرير CSV / Download CSV", pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig"), file_name=f"yomak_{label}.csv", mime="text/csv", key="dl_report_past", **BTN)
     else:
         st.markdown(f"### 🎯 {'خطة' if get_lang()=='ar' else 'Plan'} {label} - {'حسب هدفك' if get_lang()=='ar' else 'Based on your goal'}: {esc(goal)}")
-        st.markdown(f"**{'هدفك' if get_lang()=='ar' else 'Goal'}:** {esc(goal)} | **{'سعراتك' if get_lang()=='ar' else 'Calories'}:** {cal} | **{'بروتينك' if get_lang()=='ar' else 'Protein'}:** {protein_g}g | **{'ماء' if get_lang()=='ar' else 'Water'}:** {cfg['water_goal']} | **{'نوم' if get_lang()=='ar' else 'Sleep'}:** {cfg['sleep_goal']} | **{'خطوات' if get_lang()=='ar' else 'Steps'}:** {cfg['steps_goal']}")
+        st.markdown(f"**{'هدفك' if get_lang()=='ar' else 'Goal'}:** {esc(goal)} | **{'سعراتك' if get_lang()=='ar' else 'Calories'}:** {cal} | **{'بروتينك' if get_lang()=='ar' else 'Protein'}:** {protein_g}g | **{'ماء' if get_lang()=='ar' else 'Water'}:** {cfg.get('water_goal',8)} | **{'نوم' if get_lang()=='ar' else 'Sleep'}:** {cfg.get('sleep_goal',8)} | **{'خطوات' if get_lang()=='ar' else 'Steps'}:** {cfg.get('steps_goal',8000)}")
         st.markdown(f"#### 🍽️ {'خطة الأكل اليومية' if get_lang()=='ar' else 'Daily Meal Plan'}")
         for t,d_,c_ in get_meals(goal,False): st.markdown(f"<div class='meal'><div><b>{t}</b> - {esc(d_)}</div><div class='meal-cal'>🔥 {c_}</div></div>", unsafe_allow_html=True)
         st.markdown(f"**{'مجموع سعرات الخطة' if get_lang()=='ar' else 'Total plan calories'}:** {sum(parse_cal(m[2]) for m in get_meals(goal,False))}")
         st.markdown(f"#### 🏋️ {'خطة التمارين' if get_lang()=='ar' else 'Workout Plan'}")
         for dname in DAY_ORDER:
-            typ=user["schedule"].get(dname,"workout"); plan=plan_for(user,dname)
+            typ=(user.get("schedule") or {}).get(dname,"workout"); plan=plan_for(user,dname)
             st.markdown(f"**{dname}** - {'🏋️ تمرين / Workout' if typ=='workout' else '😴 راحة / Rest'} ({len(plan)})")
             for emoji,ex,reps,muscle in plan: st.markdown(f"- {emoji} {ex} — {reps} [{muscle}]")
         rows=[]; cur=start
         while cur<=end:
-            dn=day_ar_of(cur); plan=plan_for(user,dn); rows.append({"التاريخ / Date":str(cur),"اليوم / Day":dn,"النوع / Type":"تمرين / Workout" if user["schedule"].get(dn)=="workout" else "راحة / Rest","عدد التمارين / Count":len(plan),"السعرات / Calories":cal,"الوجبات / Meals":len(get_meals(goal,False))}); cur+=timedelta(days=1)
+            dn=day_ar_of(cur); plan=plan_for(user,dn); rows.append({"التاريخ / Date":str(cur),"اليوم / Day":dn,"النوع / Type":"تمرين / Workout" if (user.get("schedule") or {}).get(dn)=="workout" else "راحة / Rest","عدد التمارين / Count":len(plan),"السعرات / Calories":cal,"الوجبات / Meals":len(get_meals(goal,False))}); cur+=timedelta(days=1)
         show_df(pd.DataFrame(rows))
         c1,c2=st.columns(2)
         with c1: print_btn("future_"+label)
@@ -709,7 +768,7 @@ def render_settings():
         st.markdown("---")
         p1,p2=st.columns(2)
         with p1: e_name=st.text_input("الاسم / Name",value=name,key="e_name"); e_age=st.number_input("العمر / Age",5,80,int(age),key="e_age"); e_gender=st.selectbox("الجنس / Gender",["ذكر","أنثى"] if get_lang()=="ar" else ["Male","Female"],index=0 if user.get("gender","ذكر")=="ذكر" else 1,key="e_gender")
-        with p2: e_h=st.number_input("الطول (سم) / Height (cm)",100,220,int(height),key="e_h"); acts=list(ACTIVITY.keys()); e_act=st.selectbox("مستوى نشاطك اليومي / Daily Activity",acts,index=acts.index(cfg["activity"]) if cfg["activity"] in acts else 1,key="e_act")
+        with p2: e_h=st.number_input("الطول (سم) / Height (cm)",100,220,int(height),key="e_h"); acts=list(ACTIVITY.keys()); e_act=st.selectbox("مستوى نشاطك اليومي / Daily Activity",acts,index=acts.index(cfg.get("activity","خفيف 🚶")) if cfg.get("activity") in acts else 1,key="e_act")
         if st.button(T("save_profile"), key="save_prof", **BTN):
             if not e_name.strip(): st.warning("اكتب اسمك / Enter name")
             else: user.update({"name":e_name.strip(),"age":int(e_age),"gender":e_gender,"height":int(e_h)}); cfg["activity"]=e_act; put_user(uname,user); st.success("تم الحفظ ✅ / Saved ✅"); st.rerun()
@@ -720,16 +779,16 @@ def render_settings():
         with p2: st.button("6 أيام / 6 Days", key="pre6", on_click=set_preset, args=(DAY_ORDER[:6],), **BTN)
         with p3: st.button("3 أيام / 3 Days", key="pre3", on_click=set_preset, args=(["السبت","الاثنين","الأربعاء"],), **BTN)
         with p4: st.button("كل الأيام / All Days", key="pre7", on_click=set_preset, args=(DAY_ORDER,), **BTN)
-        sel=st.multiselect("🏋️ أيام التمرين / Workout Days",DAY_ORDER,default=[d for d in DAY_ORDER if user["schedule"][d]=="workout"],key="sch_workdays"); rest_days=[d for d in DAY_ORDER if d not in sel]; st.markdown(f"😴 **{'أيام الراحة' if get_lang()=='ar' else 'Rest Days'}:** {'، '.join(rest_days) if rest_days else 'لا يوجد / None'}")
+        sel=st.multiselect("🏋️ أيام التمرين / Workout Days",DAY_ORDER,default=[d for d in DAY_ORDER if (user.get("schedule") or {}).get(d)=="workout"],key="sch_workdays"); rest_days=[d for d in DAY_ORDER if d not in sel]; st.markdown(f"😴 **{'أيام الراحة' if get_lang()=='ar' else 'Rest Days'}:** {'، '.join(rest_days) if rest_days else 'لا يوجد / None'}")
         st.markdown(f"##### 🗂️ {'خطة كل يوم تمرين' if get_lang()=='ar' else 'Plan for Each Workout Day'}"); plan_choice={}; opts=["auto"]+PLAN_NAMES
         for d in DAY_ORDER:
             if d in sel:
-                cur=user["plan_map"].get(d,"auto"); plan_choice[d]=st.selectbox(f"{d}",opts,index=opts.index(cur) if cur in opts else 0,key=f"plan_{d}",format_func=lambda x: "تلقائي / Auto" if x=="auto" else f"خطة {x} — {PLAN_LABEL[x]}")
+                cur=(user.get("plan_map") or {}).get(d,"auto"); plan_choice[d]=st.selectbox(f"{d}",opts,index=opts.index(cur) if cur in opts else 0,key=f"plan_{d}",format_func=lambda x: "تلقائي / Auto" if x=="auto" else f"خطة {x} — {PLAN_LABEL[x]}")
         if st.button(T("save_schedule"), key="save_sched", **BTN): user["schedule"]={d:("workout" if d in sel else "rest") for d in DAY_ORDER}; user["plan_map"]={d:v for d,v in plan_choice.items() if v!="auto"}; put_user(uname,user); st.success("تم حفظ الجدول ✅ / Saved ✅"); st.rerun()
     with s_goals:
         goals=list(MEALS.keys()); g1,g2=st.columns(2)
-        with g1: e_goal=st.selectbox("هدفك 🎯 / Your Goal",goals,index=goals.index(goal),key="e_goal"); e_tw=st.number_input("الوزن المستهدف (0 = بدون) / Target Weight (0 = none)",0.0,200.0,float(cfg["target_weight"]),step=0.5,key="e_tw"); e_cal=st.number_input("سعرات يدوية (0 = تلقائي) / Manual Calories (0 = auto)",0,6000,int(cfg["cal_override"]),step=50,key="e_cal")
-        with g2: e_water=st.number_input("هدف الماء (أكواب) / Water Goal (cups)",4,20,int(cfg["water_goal"]),key="set_water"); e_sleep=st.number_input("هدف النوم (ساعات) / Sleep Goal (hours)",4,12,int(cfg["sleep_goal"]),key="e_sleep"); e_steps=st.number_input("هدف الخطوات / Steps Goal",1000,40000,int(cfg["steps_goal"]),step=500,key="e_steps"); e_rest=st.number_input("مدة الراحة (ثانية) / Rest (sec)",10,180,int(cfg["rest_seconds"]),step=5,key="e_rest")
+        with g1: e_goal=st.selectbox("هدفك 🎯 / Your Goal",goals,index=goals.index(goal),key="e_goal"); e_tw=st.number_input("الوزن المستهدف (0 = بدون) / Target Weight (0 = none)",0.0,200.0,float(cfg.get("target_weight",0) or 0),step=0.5,key="e_tw"); e_cal=st.number_input("سعرات يدوية (0 = تلقائي) / Manual Calories (0 = auto)",0,6000,int(cfg.get("cal_override",0) or 0),step=50,key="e_cal")
+        with g2: e_water=st.number_input("هدف الماء (أكواب) / Water Goal (cups)",4,20,int(cfg.get("water_goal",8)),key="set_water"); e_sleep=st.number_input("هدف النوم (ساعات) / Sleep Goal (hours)",4,12,int(cfg.get("sleep_goal",8)),key="e_sleep"); e_steps=st.number_input("هدف الخطوات / Steps Goal",1000,40000,int(cfg.get("steps_goal",8000)),step=500,key="e_steps"); e_rest=st.number_input("مدة الراحة (ثانية) / Rest (sec)",10,180,int(cfg.get("rest_seconds",45)),step=5,key="e_rest")
         st.button("💧 احسب هدف الماء حسب وزني / Calc Water by Weight", key="auto_w", on_click=auto_water_goal, **BTN); st.caption(f"{'سعراتك التلقائية الحالية' if get_lang()=='ar' else 'Current auto calories'}: {cal}")
         if st.button(T("save_goals"), key="save_goals", **BTN): user["goal"]=e_goal; cfg.update({"target_weight":float(e_tw),"cal_override":int(e_cal),"water_goal":int(e_water),"sleep_goal":int(e_sleep),"steps_goal":int(e_steps),"rest_seconds":int(e_rest)}); put_user(uname,user); st.success("تم حفظ الأهداف ✅ / Saved ✅"); st.rerun()
     with s_custom:
@@ -743,9 +802,9 @@ def render_settings():
             with x4: c_muscle=st.text_input("العضلة / Muscle",value="عام / General")
             add_ok=st.form_submit_button("إضافة التمرين ➕ / Add Workout", **BTN)
         if add_ok:
-            if c_name.strip(): user["custom_ex"].setdefault(cday,[]).append([c_emoji.strip() or "💪",c_name.strip(),c_reps.strip() or "3 × 10",c_muscle.strip() or "عام"]); put_user(uname,user); st.success("تمت الإضافة ✅ / Added ✅"); st.rerun()
+            if c_name.strip(): user.setdefault("custom_ex",{}).setdefault(cday,[]).append([c_emoji.strip() or "💪",c_name.strip(),c_reps.strip() or "3 × 10",c_muscle.strip() or "عام"]); put_user(uname,user); st.success("تمت الإضافة ✅ / Added ✅"); st.rerun()
             else: st.warning("اكتب اسم التمرين / Enter workout name")
-        mine=user["custom_ex"].get(cday,[])
+        mine=(user.get("custom_ex") or {}).get(cday,[])
         if mine:
             st.markdown(f"##### {'تمارينك المخصصة ليوم' if get_lang()=='ar' else 'Your custom workouts for'} {cday}")
             for i,x in enumerate(mine):
