@@ -12,7 +12,27 @@ try:
 except Exception:
     TZ = None
 
-st.set_page_config(page_title="YOMAK", page_icon="✨", layout="wide", initial_sidebar_state="collapsed")
+# ── ايقونة YOMAK الذهبية 👑 ──
+# ارفع صورة yomak-icon.png في GitHub وغير الرابط تحت باسم حسابك ومشروعك
+ICON_URL = "https://raw.githubusercontent.com/USERNAME/REPO/main/yomak-icon.png"
+st.set_page_config(page_title="YOMAK", page_icon=ICON_URL, layout="wide", initial_sidebar_state="collapsed")
+
+# هذا يخلي الايفون ياخذ الايقونة الذهبية في Add to Home Screen
+components.html(f"""
+<script>
+  function setIcon(){{
+    var links = document.querySelectorAll("link[rel='apple-touch-icon'], link[rel='icon'], link[rel='shortcut icon']");
+    links.forEach(l => l.remove());
+    var a = document.createElement('link'); a.rel='apple-touch-icon'; a.href='{ICON_URL}'; document.head.appendChild(a);
+    var b = document.createElement('link'); b.rel='icon'; b.type='image/png'; b.href='{ICON_URL}'; document.head.appendChild(b);
+    var m1 = document.createElement('meta'); m1.name='apple-mobile-web-app-capable'; m1.content='yes'; document.head.appendChild(m1);
+    var m2 = document.createElement('meta'); m2.name='apple-mobile-web-app-title'; m2.content='YOMAK'; document.head.appendChild(m2);
+    var m3 = document.createElement('meta'); m3.name='mobile-web-app-capable'; m3.content='yes'; document.head.appendChild(m3);
+  }}
+  setIcon();
+  setTimeout(setIcon, 1000);
+</script>
+""", height=0)
 
 # ───────────────────────── توافق إصدارات Streamlit ─────────────────────────
 def _fw(fn):
