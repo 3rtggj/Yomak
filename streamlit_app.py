@@ -29,7 +29,7 @@ def _secret(name):
 
 
 ICON_URL = _secret("ICON_URL")
-st.set_page_config(page_title="YOMAK", page_icon=ICON_URL or "💜", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="YOMAK", page_icon=ICON_URL or "💜", layout="centered", initial_sidebar_state="collapsed")
 if ICON_URL:
     components.html(
         "<script>(function(){var d=window.parent.document;d.querySelectorAll(\"link[rel='apple-touch-icon']\").forEach(function(x){x.remove()});"
@@ -1014,6 +1014,117 @@ div[role="radiogroup"] > label span{
     .ring{width:72px !important;height:72px !important;}
     .ring-in{width:54px !important;height:54px !important;}
     .hero h1{font-size:1.85rem !important;}
+}
+
+
+/* ===== YOMAK PHONE-ONLY LAYOUT ===== */
+/* التطبيق مصمم بعرض الهاتف؛ لا يستخدم تخطيط الكمبيوتر العريض */
+html, body, [data-testid="stAppViewContainer"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+[data-testid="stMainBlockContainer"], [data-testid="stMain"] .block-container,
+.block-container {
+    width: 100% !important;
+    max-width: 480px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 12px 12px 90px !important;
+    box-sizing: border-box !important;
+}
+[data-testid="stHeader"], header { display: none !important; }
+[data-testid="stSidebar"] { display: none !important; }
+
+/* أعمدة Streamlit تظهر بحجم يناسب شاشة الهاتف */
+[data-testid="stHorizontalBlock"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 9px !important;
+    align-items: stretch !important;
+}
+[data-testid="stHorizontalBlock"] > [data-testid="column"] {
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    flex: 1 1 calc(50% - 5px) !important;
+    width: calc(50% - 5px) !important;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:only-child) > [data-testid="column"] {
+    flex-basis: 100% !important;
+    width: 100% !important;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"] {
+    flex-basis: calc(33.333% - 7px) !important;
+    width: calc(33.333% - 7px) !important;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(4)) > [data-testid="column"] {
+    flex-basis: calc(50% - 5px) !important;
+    width: calc(50% - 5px) !important;
+}
+[data-testid="stHorizontalBlock"] > [data-testid="column"] > div {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+/* بطاقات وإحصائيات مناسبة للموبايل */
+.stats-grid, .rings {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+}
+.stat-card, .ring-box, .glass, .ex-card {
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+.stat-card { padding: 12px 6px !important; }
+.stat-title { font-size: .72rem !important; }
+.stat-val { font-size: 1.08rem !important; overflow-wrap: anywhere !important; }
+.ring { width: 78px !important; height: 78px !important; }
+.ring-in { width: 60px !important; height: 60px !important; font-size: .95rem !important; }
+.hero { padding: 22px 12px !important; border-radius: 22px !important; }
+.hero h1 { font-size: 2rem !important; letter-spacing: 2px !important; }
+.lux-header { padding: 12px !important; gap: 8px !important; }
+.brand-logo { font-size: 1.35rem !important; }
+.glass { padding: 13px !important; border-radius: 18px !important; }
+.ex-card { padding: 12px 8px !important; }
+.ex-name { font-size: .92rem !important; }
+.meal { padding: 10px !important; gap: 7px !important; }
+.yome-banner { padding: 12px !important; gap: 9px !important; }
+.chip { font-size: .66rem !important; padding: 7px 1px !important; }
+
+/* قوائم التنقل والتبويبات قابلة للسحب بإصبعك */
+div[role="radiogroup"], .stTabs [data-baseweb="tab-list"] {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+}
+div[role="radiogroup"] > label, .stTabs [data-baseweb="tab"] {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    white-space: nowrap !important;
+}
+.stButton > button, .stDownloadButton > button,
+[data-testid="stFormSubmitButton"] > button {
+    min-height: 46px !important;
+    width: 100% !important;
+    font-size: .9rem !important;
+    padding: 8px 9px !important;
+}
+input, textarea, [data-baseweb="select"] { max-width: 100% !important; }
+img, svg, iframe, video { max-width: 100% !important; }
+.stDataFrame, [data-testid="stDataFrame"] { max-width: 100% !important; overflow-x: auto !important; }
+
+/* عند الهواتف الصغيرة جدًا تتحول الأعمدة الثلاثية إلى عمودين */
+@media (max-width: 360px) {
+    .block-container { padding-left: 8px !important; padding-right: 8px !important; }
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"] {
+        flex-basis: calc(50% - 5px) !important;
+        width: calc(50% - 5px) !important;
+    }
+    .ring { width: 68px !important; height: 68px !important; }
+    .ring-in { width: 52px !important; height: 52px !important; }
 }
 
 </style>
