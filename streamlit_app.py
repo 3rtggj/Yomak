@@ -1,6 +1,6 @@
-# تطبيق YOMAK - مجاني 100% بدون اشتراك
+# تطبيق YOMAK - مجاني 100% - نسخة سريعة فورية
 import streamlit as st
-import json, os, hashlib, random, re, hmac, secrets, time
+import json, os, hashlib, random, re, hmac, secrets
 from datetime import datetime, date
 import pandas as pd
 import altair as alt
@@ -175,6 +175,19 @@ def evaluate_achievements(user, water_today, sleep_today, done_today_count, tota
     level="أسطورة 👑" if total_points>=800 else "بطل محترف 🔥" if total_points>=450 else "مثابر ⚡" if total_points>=200 else "مبتدئ طموح 🌟"
     return badges, total_points, level
 
+# --- دوال سريعة بدون حفظ كل مرة ---
+def save_day():
+    # هذه الدالة تنحفظ مرة وحدة فقط لما تضغط حفظ
+    u = get_user(st.session_state.user)
+    if not u: return
+    u.setdefault("daily",{})[TODAY_ISO] = {"water": st.session_state.water, "sleep": st.session_state.sleep, "done": list(st.session_state.done)}
+    # تحديث سجل التمارين بدون ما نمسح القديم
+    ex = [w for w in u.get("workouts",[]) if w.get("date")!=TODAY_ISO]
+    if len(st.session_state.done)>0:
+        ex.append({"date":TODAY_ISO,"day":DAY_AR,"count":len(st.session_state.done)})
+    u["workouts"]=ex
+    put_user(st.session_state.user, u)
+
 defaults=[("user",None),("show_reg",False),("water",0),("sleep",8),("done",set()),("loaded_day",None),("yome_chat",[]),("alt_meal_mode",False)]
 for k,v in defaults:
     if k not in st.session_state: st.session_state[k]=v
@@ -200,7 +213,7 @@ if st.session_state.user is None:
         with c1:
             name=st.text_input("اسمك 🌟"); username=st.text_input("اسم مستخدم انجليزي 👤"); pw=st.text_input("كلمة سر 🔒", type="password"); age=st.number_input("العمر",5,80,18)
         with c2:
-            gender=st.selectbox("الجنس",["ذكر 👦","انثى 👧"]); height=st.number_input("الطول (سم) 📏",100,220,165); weight=st.number_input("الوزن (كجم) ⚖️",20.0,180.0,60.0,step=0.5); goal=st.selectbox("هدفك 🎯",list(MEALS.keys()))
+            gender=st.selectbox("الجنس",["ذكر","أنثى"]); height=st.number_input("الطول (سم) 📏",100,220,165); weight=st.number_input("الوزن (كجم) ⚖️",20.0,180.0,60.0,step=0.5); goal=st.selectbox("هدفك 🎯",list(MEALS.keys()))
         if st.button("ابدأ رحلتي الآن 🎉", use_container_width=True):
             key=username.strip().lower()
             if not username or not pw or not name: st.warning("⚠️ عبي كل الخانات")
@@ -258,28 +271,27 @@ with tab_today:
     col_ex,col_well=st.columns([1.4,1])
     with col_ex:
         st.markdown(f"### 🏋️ تمارين {DAY_AR} ({len(st.session_state.done)}/{len(todays_workouts)})")
+        # أزرار فورية بدون حفظ ولا rerun ثقيل
         for i,(emoji,ex,reps,muscle) in enumerate(todays_workouts):
             is_done=i in st.session_state.done
             if st.button(f"{'✅' if is_done else '⬜'} {emoji} {ex} — ({reps}) [{muscle}]", key=f"w{i}", use_container_width=True):
                 if is_done: st.session_state.done.remove(i)
                 else: st.session_state.done.add(i)
-                user["daily"][TODAY_ISO]["done"]=list(st.session_state.done); put_user(st.session_state.user,user); st.rerun()
-        if st.button("💾 حفظ إنجاز التمارين", use_container_width=True):
-            existing=[w for w in user.get("workouts",[]) if w.get("date")!=TODAY_ISO]; existing.append({"date":TODAY_ISO,"day":DAY_AR,"count":len(st.session_state.done)}); user["workouts"]=existing; user["daily"][TODAY_ISO]["done"]=list(st.session_state.done); put_user(st.session_state.user,user); st.success("تم الحفظ 💪")
-        if st.button("⏱️ مؤقت راحة (30 ث)", use_container_width=True):
-            ph=st.empty()
-            for sec in range(30,0,-1): ph.info(f"⏳ استرح... باقي {sec} ثانية"); time.sleep(1)
-            ph.success("🔥 انتهت الراحة! ابدأ")
+        if st.button("💾 حفظ إنجاز اليوم كله", use_container_width=True):
+            save_day(); st.success("تم الحفظ 💪")
+        st.info("⏱️ خذ راحة 30 ثانية وابدأ اللي بعده 🔥")
     with col_well:
         st.markdown("### 💧 الماء والنوم")
         st.markdown(f"""<div class="glass" style="text-align:center;"><div style="color:#CBD5E1;">شرب الماء اليوم</div><div style="font-size:2.2rem; font-weight:900; color:#38BDF8;">{st.session_state.water} / 8 🥤</div></div>""", unsafe_allow_html=True)
         cw1,cw2=st.columns(2)
         with cw1:
-            if st.button("➕ كوب ماء", use_container_width=True): st.session_state.water=min(12,st.session_state.water+1); user["daily"][TODAY_ISO]["water"]=st.session_state.water; put_user(st.session_state.user,user); st.rerun()
+            if st.button("➕ كوب ماء", use_container_width=True): st.session_state.water=min(12,st.session_state.water+1)
         with cw2:
-            if st.button("➖ إنقاص", use_container_width=True): st.session_state.water=max(0,st.session_state.water-1); user["daily"][TODAY_ISO]["water"]=st.session_state.water; put_user(st.session_state.user,user); st.rerun()
+            if st.button("➖ إنقاص", use_container_width=True): st.session_state.water=max(0,st.session_state.water-1)
         sleep_val=st.slider("😴 ساعات النوم",4,12,st.session_state.sleep)
-        if sleep_val!=st.session_state.sleep: st.session_state.sleep=sleep_val; user["daily"][TODAY_ISO]["sleep"]=sleep_val; put_user(st.session_state.user,user)
+        st.session_state.sleep=sleep_val
+        if st.button("💾 حفظ الماء والنوم", use_container_width=True):
+            save_day(); st.success("تم الحفظ 💧")
 with tab_meals:
     head_m1,head_m2=st.columns([3,1])
     with head_m1: st.markdown(f"### 🍽️ جدول وجباتك — {goal} ({cal} سعرة)")
