@@ -3,7 +3,8 @@
 # - حفظ دائم للحسابات (Supabase) حتى بعد Reboot
 # - تسجيل دخول تلقائي (تذكّرني) + نسخة احتياطية / استعادة
 # - واجهة فاخرة مرتبة: صفحات منفصلة + تبويبات داخلية
-# - نسخة جوال فقط - تم إصلاح قائمة التنقل
+# - تصميم مرن للجوال: كل الأحجام تتغير حسب عرض الشاشة
+# - شريط تنقل سفلي ثابت مثل التطبيقات
 # =====================================================================
 import streamlit as st
 import streamlit.components.v1 as components
@@ -59,6 +60,13 @@ def show_chart(c):
 def card():
     try:
         return st.container(border=True)
+    except TypeError:
+        return st.container()
+
+def box(key):
+    """حاوية لها مفتاح (class = st-key-<key>) عشان نستهدفها بالـ CSS. ترجع حاوية عادية بالنسخ القديمة."""
+    try:
+        return st.container(key=key)
     except TypeError:
         return st.container()
 
@@ -735,116 +743,179 @@ def print_btn(key):
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
-*{font-family:'Cairo',sans-serif !important;}
-.stApp,.main,[data-testid="stAppViewContainer"]{direction:__DIR__;text-align:__ALIGN__;background:radial-gradient(circle at 85% 0%,#2A1B4D 0%,#0E0D18 45%,#07070C 100%);color:#F8FAFC;}
-#MainMenu,footer,header{visibility:hidden;}
-.block-container{padding-top:1rem !important;padding-bottom:3rem !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important;}
+/* ===================== YOMAK — Mobile-first fluid design ===================== */
+:root{
+  --gold:#F5C26B; --pink:#EC4899; --violet:#8B5CF6; --bg-card:rgba(255,255,255,.05); --line:rgba(255,255,255,.1);
+  --grad:linear-gradient(90deg,#6D28D9,#DB2777);
+  /* أحجام مرنة تتغير حسب عرض الشاشة */
+  --fs-xs:clamp(.62rem,.55rem + .35vw,.78rem);
+  --fs-sm:clamp(.74rem,.66rem + .4vw,.9rem);
+  --fs-md:clamp(.86rem,.78rem + .45vw,1rem);
+  --fs-lg:clamp(1rem,.88rem + .7vw,1.25rem);
+  --fs-xl:clamp(1.15rem,.95rem + 1.2vw,1.6rem);
+  --fs-hero:clamp(2rem,1.3rem + 4vw,3.4rem);
+  --emoji:clamp(1.8rem,1.4rem + 2.2vw,2.8rem);
+  --gap:clamp(6px,1.6vw,14px);
+  --pad:clamp(10px,3vw,20px);
+  --radius:clamp(14px,3.5vw,24px);
+  --ring:clamp(62px,19vw,100px);
+  --tap:clamp(42px,11vw,50px);
+  --nav-h:calc(clamp(54px,14vw,66px) + env(safe-area-inset-bottom));
+}
+*{font-family:'Cairo',sans-serif !important;-webkit-tap-highlight-color:transparent;}
+/* نحافظ على خط الأيقونات حق Streamlit (أسهم القوائم وغيرها) */
+[data-testid="stIconMaterial"],.material-symbols-rounded,[class*="material-symbols"]{font-family:'Material Symbols Rounded' !important;}
+html{-webkit-text-size-adjust:100%;}
+.stApp,.main,[data-testid="stAppViewContainer"]{direction:__DIR__;text-align:__ALIGN__;background:radial-gradient(circle at 85% 0%,#2A1B4D 0%,#0E0D18 45%,#07070C 100%);background-attachment:fixed;color:#F8FAFC;}
+html,body,[data-testid="stAppViewContainer"]{width:100% !important;max-width:100% !important;overflow-x:hidden !important;}
+#MainMenu,footer,header,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none !important;}
+[data-testid="stMainBlockContainer"],.block-container{width:100% !important;max-width:min(100%,760px) !important;margin-inline:auto !important;
+  padding:max(10px,env(safe-area-inset-top)) clamp(10px,3.5vw,24px) calc(var(--nav-h) + 28px) !important;box-sizing:border-box !important;}
+.stMarkdown p,.stMarkdown li{font-size:var(--fs-md);line-height:1.7;}
 h1,h2,h3,h4,.stMarkdown p,.stMarkdown li,[data-testid="stWidgetLabel"] p,[data-testid="stCaptionContainer"]{color:#F1F5F9 !important;}
-.hero{background:linear-gradient(135deg,#4F46E5 0%,#9333EA 50%,#EC4899 100%);padding:34px 20px;border-radius:30px;text-align:center;color:#fff;margin-bottom:18px;border:1px solid rgba(255,255,255,.25);box-shadow:0 20px 60px rgba(147,51,234,.35);}
-.hero h1{font-size:3.2rem !important;font-weight:900 !important;margin:0 !important;letter-spacing:4px;color:#fff !important;}
-.hero p{color:#fff !important;margin:6px 0 12px;}
-.hero-badge{display:inline-block;background:rgba(10,10,20,.35);padding:7px 18px;border-radius:50px;font-weight:700;}
-.lux-header{background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(245,194,107,.28);border-radius:24px;padding:14px 22px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);}
-.brand-logo{font-size:1.7rem;font-weight:900;background:linear-gradient(90deg,#F5C26B,#F472B6,#C084FC);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.pill{display:inline-block;background:rgba(245,194,107,.12);border:1px solid rgba(245,194,107,.35);color:#F5C26B;padding:3px 12px;border-radius:50px;font-weight:700;font-size:.82rem;margin:0 3px;}
-.glass{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:18px 20px;margin-bottom:14px;}
-.sec{margin:18px 0 10px;border-right:4px solid #F5C26B;padding-right:12px;}
-.sec-t{font-size:1.15rem;font-weight:900;color:#F8FAFC;}
-.muted{color:#94A3B8;font-size:.85rem;}
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin-bottom:16px;}
-.stat-card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 10px;text-align:center;}
-.stat-title{font-size:.82rem;color:#94A3B8;margin-bottom:4px;font-weight:600;}
-.stat-val{font-size:1.3rem;font-weight:900;color:#F5C26B;}
-.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
-.ring-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:16px 8px;text-align:center;}
-.ring{width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;}
-.ring-in{width:70px;height:70px;border-radius:50%;background:#12111D;display:flex;align-items:center;justify-content:center;font-weight:900;color:#F5C26B;font-size:1.05rem;}
-.ring-l{font-weight:800;font-size:.92rem;}
-.bar-wrap{background:rgba(255,255,255,.08);border-radius:50px;height:12px;overflow:hidden;margin:6px 0 10px;}
-.bar-fill{height:100%;border-radius:50px;}
-.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px;}
-.chip{border-radius:14px;padding:8px 2px;text-align:center;font-size:.78rem;font-weight:700;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);}
+.stMarkdown h3{font-size:var(--fs-lg) !important;}
+[data-testid="stWidgetLabel"] p{font-size:var(--fs-sm) !important;font-weight:700 !important;}
+[data-testid="stCaptionContainer"]{font-size:var(--fs-xs) !important;}
+img,svg,iframe,video,canvas{max-width:100% !important;}
+
+/* ---------- الأعمدة: تلتف تلقائياً حسب العرض ---------- */
+[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:wrap !important;gap:var(--gap) !important;align-items:stretch !important;}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"],[data-testid="stHorizontalBlock"] > [data-testid="column"]{
+  flex:1 1 150px !important;min-width:0 !important;width:auto !important;box-sizing:border-box !important;}
+/* صفوف الأزرار أصغر عشان تجي جنب بعض */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .stButton) > [data-testid="stColumn"],
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"] .stButton) > [data-testid="column"]{flex-basis:92px !important;}
+@media (max-width:560px){
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(4)) > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(4)) > [data-testid="column"]{flex:1 1 calc(50% - var(--gap)) !important;}
+}
+
+/* ---------- كروت وعناصر ---------- */
+.hero{background:linear-gradient(135deg,#4F46E5 0%,#9333EA 50%,#EC4899 100%);padding:clamp(20px,6vw,38px) var(--pad);border-radius:calc(var(--radius) + 4px);text-align:center;color:#fff;margin-bottom:var(--gap);border:1px solid rgba(255,255,255,.25);box-shadow:0 20px 60px rgba(147,51,234,.35);}
+.hero h1{font-size:var(--fs-hero) !important;font-weight:900 !important;margin:0 !important;letter-spacing:clamp(1px,.8vw,5px);color:#fff !important;padding:0 !important;}
+.hero p{color:#fff !important;margin:6px 0 12px;font-size:var(--fs-md) !important;}
+.hero-badge{display:inline-block;background:rgba(10,10,20,.35);padding:6px clamp(10px,3vw,18px);border-radius:50px;font-weight:700;font-size:var(--fs-sm);}
+.lux-header{background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(245,194,107,.28);border-radius:var(--radius);padding:clamp(10px,2.5vw,16px) var(--pad);margin-bottom:var(--gap);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.35);}
+.lux-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.brand-logo{font-size:var(--fs-xl);font-weight:900;background:linear-gradient(90deg,#F5C26B,#F472B6,#C084FC);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.pill{display:inline-block;background:rgba(245,194,107,.12);border:1px solid rgba(245,194,107,.35);color:var(--gold);padding:2px clamp(7px,2vw,12px);border-radius:50px;font-weight:700;font-size:var(--fs-xs);white-space:nowrap;}
+.glass{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);margin-bottom:var(--gap);font-size:var(--fs-md);overflow-wrap:anywhere;}
+.sec{margin:clamp(10px,3vw,18px) 0 8px;border-inline-start:4px solid var(--gold);padding-inline-start:10px;}
+.sec-t{font-size:var(--fs-lg);font-weight:900;color:#F8FAFC;line-height:1.5;}
+.muted{color:#94A3B8;font-size:var(--fs-sm);}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(92px,26vw,150px)),1fr));gap:var(--gap);margin-bottom:var(--gap);}
+.stat-card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:clamp(10px,2.5vw,16px) 6px;text-align:center;min-width:0;}
+.stat-title{font-size:var(--fs-xs);color:#94A3B8;margin-bottom:2px;font-weight:600;}
+.stat-val{font-size:var(--fs-lg);font-weight:900;color:var(--gold);overflow-wrap:anywhere;}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(118px,28vw,150px)),1fr));gap:var(--gap);margin-bottom:var(--gap);}
+.ring-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:var(--radius);padding:clamp(10px,3vw,18px) 6px;text-align:center;min-width:0;}
+.ring{width:var(--ring);height:var(--ring);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;}
+.ring-in{width:calc(var(--ring) * .76);height:calc(var(--ring) * .76);border-radius:50%;background:#12111D;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--gold);font-size:var(--fs-md);}
+.ring-l{font-weight:800;font-size:var(--fs-sm);}
+.bar-wrap{background:rgba(255,255,255,.08);border-radius:50px;height:clamp(8px,2.2vw,12px);overflow:hidden;margin:6px 0 10px;}
+.bar-fill{height:100%;border-radius:50px;transition:width .4s ease;}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin-top:8px;}
+.chip{border-radius:clamp(9px,2.5vw,14px);padding:clamp(5px,1.5vw,9px) 1px;text-align:center;font-size:var(--fs-xs);font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.04);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .chip-work{background:rgba(139,92,246,.22);border-color:rgba(167,139,250,.5);}
 .chip-rest{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4);}
-.chip-today{outline:2px solid #F5C26B;}
-.tag{display:inline-block;padding:3px 14px;border-radius:50px;font-weight:800;font-size:.82rem;}
+.chip-today{outline:2px solid var(--gold);}
+.tag{display:inline-block;padding:2px clamp(8px,2.5vw,14px);border-radius:50px;font-weight:800;font-size:var(--fs-xs);vertical-align:middle;}
 .tag-work{background:rgba(139,92,246,.3);color:#DDD6FE;}
 .tag-rest{background:rgba(52,211,153,.25);color:#A7F3D0;}
-.meal{background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border-radius:18px;padding:13px 16px;margin-bottom:6px;border-right:5px solid #A855F7;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
-.meal-eaten{border-right-color:#34D399;opacity:.7;}
-.meal-cal{background:rgba(251,191,36,.16);color:#FCD34D;padding:5px 12px;border-radius:12px;font-weight:800;font-size:.85rem;}
-.ex-card{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:16px;margin-bottom:6px;text-align:center;}
+.meal{background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border-radius:var(--radius);padding:clamp(9px,2.5vw,14px) clamp(10px,3vw,16px);margin-bottom:6px;border-inline-start:5px solid #A855F7;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:var(--fs-md);}
+.meal > div:first-child{flex:1 1 160px;min-width:0;}
+.meal-eaten{border-inline-start-color:#34D399;opacity:.7;}
+.meal-cal{background:rgba(251,191,36,.16);color:#FCD34D;padding:4px 10px;border-radius:12px;font-weight:800;font-size:var(--fs-sm);white-space:nowrap;}
+.ex-card{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:clamp(10px,3vw,16px) clamp(8px,2vw,14px);margin-bottom:6px;text-align:center;min-width:0;}
 .ex-done{border-color:#34D399;background:linear-gradient(160deg,rgba(52,211,153,.18),rgba(255,255,255,.02));}
-.ex-emoji{font-size:2.6rem;line-height:1.1;}
-.ex-name{font-weight:900;font-size:1.05rem;margin-top:4px;}
-.ex-meta{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0;}
-.ex-tip{color:#CBD5E1;font-size:.85rem;line-height:1.6;}
-.yt{display:inline-block;margin-top:8px;color:#F5C26B !important;font-weight:800;font-size:.85rem;text-decoration:none;border:1px solid rgba(245,194,107,.4);padding:4px 14px;border-radius:50px;}
-.yome-banner{background:linear-gradient(135deg,rgba(79,70,229,.28),rgba(236,72,153,.22));border:1px solid rgba(192,132,252,.45);border-radius:22px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:15px;}
-.yome-avatar{font-size:2.3rem;background:linear-gradient(135deg,#7C3AED,#EC4899);width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.chat-user{background:rgba(124,58,237,.25);border:1px solid rgba(124,58,237,.4);border-radius:18px 18px 4px 18px;padding:12px 16px;margin-bottom:10px;}
-.chat-ai{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px 18px 18px 4px;padding:14px 18px;margin-bottom:14px;line-height:1.8;}
-.badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px;}
-.badge-card{border-radius:20px;padding:16px;text-align:center;}
-.badge-unlocked{background:linear-gradient(145deg,rgba(245,194,107,.2),rgba(236,72,153,.14));border:1.5px solid #F5C26B;}
+.ex-emoji{font-size:var(--emoji);line-height:1.15;}
+.ex-name{font-weight:900;font-size:var(--fs-md);margin-top:4px;}
+.ex-meta{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0;}
+.ex-tip{color:#CBD5E1;font-size:var(--fs-xs);line-height:1.6;}
+.yt{display:inline-block;margin-top:8px;color:var(--gold) !important;font-weight:800;font-size:var(--fs-xs);text-decoration:none;border:1px solid rgba(245,194,107,.4);padding:4px 12px;border-radius:50px;}
+.yome-banner{background:linear-gradient(135deg,rgba(79,70,229,.28),rgba(236,72,153,.22));border:1px solid rgba(192,132,252,.45);border-radius:var(--radius);padding:var(--pad);margin-bottom:var(--gap);display:flex;align-items:center;gap:var(--gap);}
+.yome-avatar{font-size:clamp(1.6rem,6vw,2.3rem);background:linear-gradient(135deg,#7C3AED,#EC4899);width:clamp(44px,13vw,58px);height:clamp(44px,13vw,58px);border-radius:clamp(12px,4vw,18px);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.yome-t{font-size:var(--fs-lg);font-weight:900;}
+.chat-user{background:rgba(124,58,237,.25);border:1px solid rgba(124,58,237,.4);border-radius:18px 18px 4px 18px;padding:10px 14px;margin-bottom:8px;font-size:var(--fs-md);overflow-wrap:anywhere;}
+.chat-ai{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px 18px 18px 4px;padding:12px 16px;margin-bottom:12px;line-height:1.8;font-size:var(--fs-md);overflow-wrap:anywhere;}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(135px,40vw,180px)),1fr));gap:var(--gap);margin-top:10px;}
+.badge-card{border-radius:var(--radius);padding:clamp(10px,3vw,16px);text-align:center;font-size:var(--fs-sm);}
+.badge-icon{font-size:var(--emoji);}
+.badge-unlocked{background:linear-gradient(145deg,rgba(245,194,107,.2),rgba(236,72,153,.14));border:1.5px solid var(--gold);}
 .badge-locked{background:rgba(255,255,255,.025);border:1px dashed rgba(255,255,255,.15);opacity:.6;}
-.forecast-box{background:linear-gradient(135deg,rgba(245,194,107,.18),rgba(236,72,153,.14));border:1px solid rgba(245,194,107,.4);border-radius:20px;padding:16px 18px;margin-bottom:14px;}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);grid-auto-columns:14px;gap:4px;overflow-x:auto;padding:6px 2px;}
-.hm{border-radius:4px;background:rgba(255,255,255,.07);}
-.hm1{background:rgba(139,92,246,.35);}.hm2{background:rgba(139,92,246,.65);}.hm3{background:#A855F7;}.hm4{background:#F5C26B;}
-.warn{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);border-radius:16px;padding:10px 16px;margin-bottom:10px;font-size:.9rem;}
-.okb{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);border-radius:16px;padding:10px 16px;margin-bottom:10px;font-size:.9rem;}
-/* اخفي radio القديم نهائيا - ما عاد نستخدمه */
-div[role="radiogroup"]{display:none !important;}
-[data-testid="stVerticalBlockBorderWrapper"]{background:rgba(255,255,255,.04);border-radius:22px !important;border-color:rgba(255,255,255,.1) !important;}
-.stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{width:100% !important;background:linear-gradient(90deg,#6D28D9,#DB2777) !important;color:#fff !important;border:none !important;border-radius:16px !important;padding:8px 16px !important;font-weight:800 !important;min-height:44px !important;}
-.stButton>button:hover{filter:brightness(1.12);transform:translateY(-1px);}
-.stButton>button:disabled{opacity:.45;}
-.stTabs [data-baseweb="tab-list"]{gap:6px;background:rgba(255,255,255,.04);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.08);overflow-x:auto;flex-wrap:nowrap;}
-.stTabs [data-baseweb="tab"]{border-radius:13px !important;padding:8px 14px !important;font-weight:800 !important;color:#CBD5E1 !important;white-space:nowrap !important;}
-.stTabs [aria-selected="true"]{background:linear-gradient(90deg,#6D28D9,#DB2777) !important;color:#fff !important;}
-.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"]{display:none;}
-.stTextInput input,.stNumberInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],.stMultiSelect div[data-baseweb="select"]{background-color:rgba(255,255,255,.07) !important;color:#fff !important;border-radius:14px !important;border:1px solid rgba(255,255,255,.15) !important;}
-@media print{.stTabs [data-baseweb="tab-list"],header,footer,.stButton,button,div[role="radiogroup"]{display:none !important;}}
+.forecast-box{background:linear-gradient(135deg,rgba(245,194,107,.18),rgba(236,72,153,.14));border:1px solid rgba(245,194,107,.4);border-radius:var(--radius);padding:var(--pad);margin-bottom:var(--gap);font-size:var(--fs-md);}
+.heat{--c:clamp(10px,2.6vw,15px);display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,var(--c));grid-auto-columns:var(--c);gap:clamp(2px,.8vw,4px);overflow-x:auto;padding:6px 2px;direction:ltr;}
+.hm{border-radius:3px;background:rgba(255,255,255,.07);}
+.hm1{background:rgba(139,92,246,.35);}.hm2{background:rgba(139,92,246,.65);}.hm3{background:#A855F7;}.hm4{background:var(--gold);}
+.warn{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);border-radius:16px;padding:10px 14px;margin-bottom:10px;font-size:var(--fs-sm);overflow-wrap:anywhere;}
+.okb{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);border-radius:16px;padding:10px 14px;margin-bottom:10px;font-size:var(--fs-sm);}
+[data-testid="stVerticalBlockBorderWrapper"]{background:rgba(255,255,255,.04);border-radius:var(--radius) !important;border-color:var(--line) !important;}
+[data-testid="stMetricValue"]{font-size:var(--fs-xl) !important;}
+[data-testid="stMetricLabel"] p{font-size:var(--fs-xs) !important;}
 
-/* ===== YOMAK PHONE-ONLY LAYOUT ===== */
-html, body, [data-testid="stAppViewContainer"]{width:100% !important;max-width:100% !important;overflow-x:hidden !important;}
-[data-testid="stMainBlockContainer"], [data-testid="stMain"] .block-container, .block-container{width:100% !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important;padding:12px 12px 90px !important;box-sizing:border-box !important;}
-[data-testid="stHeader"], header{display:none !important;}
-[data-testid="stSidebar"]{display:none !important;}
-[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:wrap !important;gap:9px !important;align-items:stretch !important;}
-[data-testid="stHorizontalBlock"] > [data-testid="column"]{min-width:0 !important;box-sizing:border-box !important;flex:1 1 calc(50% - 5px) !important;width:calc(50% - 5px) !important;}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:only-child) > [data-testid="column"]{flex-basis:100% !important;width:100% !important;}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"]{flex-basis:calc(33.333% - 7px) !important;width:calc(33.333% - 7px) !important;}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(4)) > [data-testid="column"]{flex-basis:calc(50% - 5px) !important;width:calc(50% - 5px) !important;}
-[data-testid="stHorizontalBlock"] > [data-testid="column"] > div{min-width:0 !important;width:100% !important;}
-.stats-grid, .rings{grid-template-columns:repeat(2, minmax(0, 1fr)) !important;gap:9px !important;}
-.stat-card, .ring-box, .glass, .ex-card{min-width:0 !important;box-sizing:border-box !important;}
-.stat-card{padding:12px 6px !important;}
-.stat-title{font-size:.72rem !important;}
-.stat-val{font-size:1.08rem !important;overflow-wrap:anywhere !important;}
-.ring{width:78px !important;height:78px !important;}
-.ring-in{width:60px !important;height:60px !important;font-size:.95rem !important;}
-.hero{padding:22px 12px !important;border-radius:22px !important;}
-.hero h1{font-size:2rem !important;letter-spacing:2px !important;}
-.lux-header{padding:12px !important;gap:8px !important;}
-.brand-logo{font-size:1.35rem !important;}
-.glass{padding:13px !important;border-radius:18px !important;}
-.ex-card{padding:12px 8px !important;}
-.ex-name{font-size:.92rem !important;}
-.meal{padding:10px !important;gap:7px !important;}
-.yome-banner{padding:12px !important;gap:9px !important;}
-.chip{font-size:.66rem !important;padding:7px 1px !important;}
-.stTabs [data-baseweb="tab-list"]{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;}
-.stTabs [data-baseweb="tab"]{flex:0 0 auto !important;min-width:max-content !important;white-space:nowrap !important;}
-.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button{min-height:46px !important;width:100% !important;font-size:.9rem !important;padding:8px 9px !important;}
-input, textarea, [data-baseweb="select"]{max-width:100% !important;}
-img, svg, iframe, video{max-width:100% !important;}
-.stDataFrame, [data-testid="stDataFrame"]{max-width:100% !important;overflow-x:auto !important;}
-@media (max-width: 360px){.block-container{padding-left:8px !important;padding-right:8px !important;}.ring{width:68px !important;height:68px !important;}.ring-in{width:52px !important;height:52px !important;}}
-/* أزرار التنقل حق الجوال - 4+4 */
-div[data-testid="stHorizontalBlock"] > [data-testid="column"] .stButton > button{white-space:pre-line !important;line-height:1.3 !important;min-height:58px !important;font-size:.82rem !important;padding:8px 2px !important;border-radius:14px !important;}
-div[data-testid="stHorizontalBlock"] > [data-testid="column"] .stButton > button[kind="secondary"]{background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.12) !important;}
+/* ---------- الأزرار ---------- */
+.stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{width:100% !important;background:var(--grad) !important;color:#fff !important;border:none !important;border-radius:clamp(12px,3.5vw,16px) !important;
+  padding:6px clamp(6px,2vw,14px) !important;font-weight:800 !important;min-height:var(--tap) !important;font-size:var(--fs-sm) !important;line-height:1.3 !important;white-space:normal !important;touch-action:manipulation;transition:transform .12s ease,filter .12s ease;}
+.stButton>button p,.stDownloadButton>button p,[data-testid="stFormSubmitButton"]>button p{font-size:inherit !important;}
+.stButton>button:hover{filter:brightness(1.12);}
+.stButton>button:active{transform:scale(.97);}
+.stButton>button:disabled{opacity:.45;}
+
+/* ---------- اختيار (radio) بشكل شرائح قابلة للتمرير ---------- */
+div[role="radiogroup"]{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;overflow-x:auto !important;padding:4px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%;}
+div[role="radiogroup"]::-webkit-scrollbar{display:none;}
+div[role="radiogroup"] > *{flex:0 0 auto !important;margin:0 !important;}
+div[role="radiogroup"] label,[data-testid="stRadioOption"]{margin:0 !important;padding:6px clamp(12px,3.5vw,18px) !important;border-radius:50px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer;min-height:38px;display:flex !important;align-items:center;justify-content:center;}
+div[role="radiogroup"] > label > div:first-child:not([data-testid="stMarkdownContainer"]),
+[data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]){display:none !important;}
+div[role="radiogroup"] p{color:#E2E8F0 !important;font-size:var(--fs-sm) !important;font-weight:800 !important;margin:0 !important;white-space:nowrap !important;word-break:keep-all;}
+div[role="radiogroup"] label:has(input:checked){background:var(--grad) !important;border-color:transparent !important;}
+div[role="radiogroup"] label:has(input:checked) p{color:#fff !important;}
+[data-testid="stRadio"] > [data-testid="stWidgetLabel"]:has(+ div[role="radiogroup"][aria-orientation="horizontal"]){display:none;}
+
+/* ---------- التبويبات (يدعم النسخ القديمة والجديدة من Streamlit) ---------- */
+.stTabs [data-baseweb="tab-list"],.stTabs [role="tablist"]{gap:4px !important;background:rgba(255,255,255,.04);padding:5px !important;border-radius:calc(var(--radius) - 4px);border:1px solid rgba(255,255,255,.08) !important;overflow-x:auto !important;overflow-y:hidden !important;flex-wrap:nowrap !important;max-width:100% !important;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.stTabs [data-baseweb="tab-list"]::-webkit-scrollbar,.stTabs [role="tablist"]::-webkit-scrollbar{display:none;}
+.stTabs [data-baseweb="tab"],.stTabs [role="tab"]{flex:1 0 auto !important;justify-content:center;display:flex;align-items:center;border-radius:12px !important;padding:6px clamp(8px,2.5vw,14px) !important;font-weight:800 !important;color:#CBD5E1 !important;white-space:nowrap !important;min-height:38px;margin:0 !important;}
+.stTabs [role="tab"] p,.stTabs [data-baseweb="tab"] p{font-size:var(--fs-sm) !important;font-weight:800 !important;white-space:nowrap !important;}
+.stTabs [aria-selected="true"]{background:var(--grad) !important;color:#fff !important;}
+.stTabs [aria-selected="true"] p{color:#fff !important;}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"],.stTabs .react-aria-SelectionIndicator{display:none !important;}
+
+/* ---------- الحقول (16px يمنع تكبير الايفون التلقائي) ---------- */
+.stTextInput input,.stNumberInput input,.stTextArea textarea{font-size:16px !important;}
+.stTextInput input,.stNumberInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],.stMultiSelect div[data-baseweb="select"]{background-color:rgba(255,255,255,.07) !important;color:#fff !important;border-radius:12px !important;border:1px solid rgba(255,255,255,.15) !important;}
+[data-testid="stTextInputRootElement"],[data-testid="stNumberInputContainer"],[data-testid="stTextAreaRootElement"],.stTextInput [data-baseweb="input"],.stNumberInput [data-baseweb="input"],.stTextArea [data-baseweb="textarea"]{background-color:rgba(255,255,255,.07) !important;border-radius:12px !important;border-color:rgba(255,255,255,.15) !important;}
+.stTextInput input,.stNumberInput input,.stTextArea textarea{background:transparent !important;color:#fff !important;-webkit-text-fill-color:#fff;caret-color:#F5C26B;}
+[data-testid="InputInstructions"]{display:none !important;}
+[data-testid="stTextInputRootElement"] > div,[data-testid="stTextInputRootElement"] button{background-color:transparent !important;border:none !important;}
+input::placeholder,textarea::placeholder{color:#94A3B8 !important;-webkit-text-fill-color:#94A3B8;}
+.stNumberInput button{min-width:clamp(30px,8vw,40px) !important;}
+input,textarea,[data-baseweb="select"]{max-width:100% !important;}
+.stDataFrame,[data-testid="stDataFrame"]{max-width:100% !important;overflow-x:auto !important;}
+
+/* ---------- زر اللغة ---------- */
+.st-key-yk_lang{width:clamp(110px,32vw,150px) !important;margin-inline-start:auto;}
+.st-key-yk_lang .stButton>button{min-height:36px !important;background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.18) !important;font-size:var(--fs-xs) !important;}
+
+/* ---------- شريط التنقل السفلي الثابت (مثل التطبيقات) ---------- */
+.st-key-yk_nav{position:fixed !important;bottom:0;left:0;right:0;z-index:999;margin:0 auto !important;width:min(100%,760px) !important;
+  background:rgba(12,11,22,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(245,194,107,.25);
+  border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom)) !important;box-shadow:0 -10px 30px rgba(0,0,0,.45);box-sizing:border-box;}
+.st-key-yk_nav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:2px !important;}
+.st-key-yk_nav [data-testid="stColumn"],.st-key-yk_nav [data-testid="column"]{flex:1 1 0 !important;min-width:0 !important;}
+.st-key-yk_nav .stButton>button{background:transparent !important;border:none !important;min-height:clamp(46px,12vw,56px) !important;padding:2px 0 !important;min-width:0 !important;border-radius:14px !important;
+  white-space:pre-line !important;font-size:clamp(.5rem,.2rem + 1.25vw,.8rem) !important;line-height:1.25 !important;word-break:keep-all !important;overflow-wrap:normal !important;color:#94A3B8 !important;font-weight:700 !important;}
+.st-key-yk_nav .stButton>button p{font-size:clamp(.5rem,.2rem + 1.25vw,.8rem) !important;white-space:pre-line !important;word-break:keep-all !important;overflow-wrap:normal !important;overflow:hidden;text-overflow:clip;max-width:100%;letter-spacing:-.2px;}
+.st-key-yk_nav .stButton>button > div,.st-key-yk_nav .stButton>button span,.st-key-yk_nav [data-testid="stMarkdownContainer"]{max-width:100% !important;min-width:0 !important;overflow:hidden;}
+.st-key-yk_nav .stButton>button p::first-line{font-size:clamp(1.1rem,.85rem + 1.6vw,1.45rem) !important;line-height:1.5;}
+.st-key-yk_nav .stButton>button{padding-inline:0 !important;}
+.st-key-yk_nav .stButton>button > div{padding:0 !important;margin:0 !important;}
+.st-key-yk_nav .stButton>button[kind="primary"],.st-key-yk_nav [data-testid="stBaseButton-primary"]{background:linear-gradient(160deg,rgba(109,40,217,.55),rgba(219,39,119,.45)) !important;color:#fff !important;}
+
+@media (min-width:761px){.st-key-yk_nav{bottom:12px;border-radius:22px;border:1px solid rgba(245,194,107,.25);width:min(100% - 24px,736px) !important;}}
+@media print{.stTabs [data-baseweb="tab-list"],header,footer,.stButton,button,div[role="radiogroup"],.st-key-yk_nav{display:none !important;}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 </style>
 """
 
@@ -880,8 +951,7 @@ def logout():
     set_qp(None)
 
 def lang_button():
-    c1, c2 = st.columns([5, 1])
-    with c2:
+    with box("yk_lang"):
         if st.button("🌐 English" if get_lang() == "ar" else "🌐 عربي", key="lang_top", **BTN):
             set_lang("en" if get_lang() == "ar" else "ar")
             st.rerun()
@@ -1175,11 +1245,11 @@ def render_home():
 
 def rest_timer(sec):
     page = """<div dir="__DIR__" style="font-family:Cairo,sans-serif;text-align:center;color:#fff;background:linear-gradient(135deg,#4F46E5,#DB2777);border-radius:20px;padding:14px;"><div style="font-weight:800;">⏱️ __TITLE__</div>
-<div id="t" style="font-size:2.8rem;font-weight:900;">__SEC__</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
-<button onclick="go(__SEC__)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">▶ __SEC__s</button>
-<button onclick="go(30)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">30s</button>
-<button onclick="go(60)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">60s</button>
-<button onclick="go(90)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">90s</button></div></div>
+<div id="t" style="font-size:clamp(2rem,12vw,3.2rem);font-weight:900;">__SEC__</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+<button onclick="go(__SEC__)" style="flex:1 1 60px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;font-weight:800;font-size:clamp(.8rem,3.6vw,1rem);cursor:pointer;">▶ __SEC__s</button>
+<button onclick="go(30)" style="flex:1 1 60px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;font-weight:800;font-size:clamp(.8rem,3.6vw,1rem);cursor:pointer;">30s</button>
+<button onclick="go(60)" style="flex:1 1 60px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;font-weight:800;font-size:clamp(.8rem,3.6vw,1rem);cursor:pointer;">60s</button>
+<button onclick="go(90)" style="flex:1 1 60px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;font-weight:800;font-size:clamp(.8rem,3.6vw,1rem);cursor:pointer;">90s</button></div></div>
 <script>var sec=__SEC__,iv=null;function show(){document.getElementById('t').textContent=sec;}
 function go(s){clearInterval(iv);sec=s;show();iv=setInterval(function(){sec--;show();if(sec<=0){clearInterval(iv);document.getElementById('t').textContent='__GO__';try{navigator.vibrate(400);}catch(e){}}},1000);}</script>"""
     page = page.replace("__SEC__", str(sec)).replace("__DIR__", "rtl" if _ar else "ltr").replace("__TITLE__", L("مؤقت الراحة بين المجموعات", "Rest timer between sets")).replace("__GO__", L("يلا! 💪", "Go! 💪"))
@@ -1234,35 +1304,23 @@ def render_nutrition():
                 + bar(eaten / max(cal, 1) * 100, "linear-gradient(90deg,#F59E0B,#EF4444)"), unsafe_allow_html=True)
     t_meals, t_extra, t_macro = st.tabs([L("🍽️ وجباتي", "🍽️ My Meals"), L("➕ أكل إضافي", "➕ Extra Food"), L("🧬 المغذيات", "🧬 Macros")])
     with t_meals:
-        h1, h2 = st.columns([3, 1])
-        with h1:
-            st.markdown(f"### {esc(gl(goal))}")
-        with h2:
-            st.button(L("🔄 تبديل الوجبات", "🔄 Switch Meals"), key="alt_btn", on_click=toggle_alt, **BTN)
+        section(esc(gl(goal)), f"{len(ss.meals)}/{len(current_meals)} {L('وجبات', 'meals')}")
+        st.button(L("🔄 تبديل الوجبات", "🔄 Switch Meals"), key="alt_btn", on_click=toggle_alt, **BTN)
         for idx, m in enumerate(current_meals):
             title, desc, calo = meal_txt(m)
             e_ = idx in ss.meals
-            ca, cb = st.columns([4, 1])
-            with ca:
-                st.markdown(f"<div class='meal {'meal-eaten' if e_ else ''}'><div><div style='font-weight:800;color:#F5C26B;'>{title}</div><div>{esc(desc)}</div></div><div class='meal-cal'>🔥 {calo}</div></div>", unsafe_allow_html=True)
-            with cb:
+            if True:
+                st.markdown(f"<div class='meal {'meal-eaten' if e_ else ''}'><div><div style='font-weight:800;color:#F5C26B;'>{'✅ ' if e_ else ''}{title}</div><div>{esc(desc)}</div></div><div class='meal-cal'>🔥 {calo}</div></div>", unsafe_allow_html=True)
                 st.button(L("↩️ تراجع", "↩️ Undo") if e_ else L("✅ أكلتها", "✅ Ate it"), key=f"meal{idx}", on_click=toggle_meal, args=(idx,), **BTN)
     with t_extra:
-        f1, f2, f3 = st.columns([3, 2, 1])
-        with f1:
-            st.text_input(L("اسم الأكل", "Food name"), key="food_name", placeholder=L("مثال: كبسة، شاورما...", "e.g. Kabsa, shawarma..."))
-        with f2:
-            st.number_input(L("السعرات", "Calories"), 0, 3000, step=10, key="food_cal")
-        with f3:
-            st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-            st.button(L("إضافة", "Add"), key="add_food", on_click=add_extra_food, **BTN)
+        st.text_input(L("اسم الأكل", "Food name"), key="food_name", placeholder=L("مثال: كبسة، شاورما...", "e.g. Kabsa, shawarma..."))
+        st.number_input(L("السعرات", "Calories"), 0, 3000, step=10, key="food_cal")
+        st.button(L("➕ إضافة", "➕ Add"), key="add_food", on_click=add_extra_food, **BTN)
         for i, x in enumerate(ss.extra_food):
             if not isinstance(x, dict):
                 continue
-            a, b = st.columns([4, 1])
-            with a:
+            if True:
                 st.markdown(f"<div class='meal'><div>🍴 {esc(x.get('name', ''))}</div><div class='meal-cal'>🔥 {x.get('cal', 0)} {L('سعرة', 'kcal')}</div></div>", unsafe_allow_html=True)
-            with b:
                 st.button(L("🗑️ حذف", "🗑️ Delete"), key=f"delfood{i}", on_click=del_extra_food, args=(i,), **BTN)
     with t_macro:
         st.markdown("<div class='rings'>" + ring(100, L("بروتين", "Protein"), f"{protein_g} g", "#F5C26B") + ring(100, L("كارب", "Carbs"), f"{carb_g} g", "#38BDF8") + ring(100, L("دهون", "Fat"), f"{fat_g} g", "#F472B6") + "</div>", unsafe_allow_html=True)
@@ -1416,8 +1474,6 @@ def render_progress():
             show_df(rdf)
     with t_m:
         m1, m2 = st.columns(2)
-    with t_m:
-        m1, m2 = st.columns(2)
         with m1:
             m_waist = st.number_input(L("الخصر (سم)", "Waist (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_waist")
             m_chest = st.number_input(L("الصدر (سم)", "Chest (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_chest")
@@ -1465,7 +1521,7 @@ def render_progress():
         render_reports()
 
 def render_ai():
-    st.markdown(f"<div class='yome-banner'><div class='yome-avatar'>🤖</div><div><div style='font-size:1.25rem;font-weight:900;'>{L('Yome AI — مدربك الذكي', 'Yome AI — Your Smart Coach')}</div>"
+    st.markdown(f"<div class='yome-banner'><div class='yome-avatar'>🤖</div><div><div class='yome-t'>{L('Yome AI — مدربك الذكي', 'Yome AI — Your Smart Coach')}</div>"
                 f"<div style='color:#CBD5E1;'>{L('يفهمك بلهجتك ويعرف جدولك وأرقامك', 'Knows your plan & numbers')}</div></div></div>", unsafe_allow_html=True)
     ctx = {"user": user, "water": ss.water, "sleep": live["sleep"], "steps": live["steps"], "done": len(ss.done), "total": len(todays_plan), "cal": cal, "bmi": bmi,
            "ideal_min": ideal_min, "ideal_max": ideal_max, "streak": streak, "best": best_streak, "eaten": eaten, "day_type": day_type}
@@ -1484,11 +1540,8 @@ def render_ai():
         if st.button(L("💪 حفزني", "💪 Motivate Me"), key="ai_q4", **BTN):
             quick = L("حفزني انا كسلان", "motivate me I'm lazy")
     with st.form("yome_form", clear_on_submit=True):
-        ci, cb = st.columns([4, 1])
-        with ci:
-            user_q = st.text_input("q", label_visibility="collapsed", placeholder=L("اكتب سؤالك لـ Yome AI... مثال: ابي انحف", "Ask Yome AI... e.g. lose weight"))
-        with cb:
-            submitted = st.form_submit_button(L("إرسال ✨", "Send ✨"), **BTN)
+        user_q = st.text_input("q", label_visibility="collapsed", placeholder=L("اكتب سؤالك لـ Yome AI... مثال: ابي انحف", "Ask Yome AI... e.g. lose weight"))
+        submitted = st.form_submit_button(L("إرسال ✨", "Send ✨"), **BTN)
     final_q = quick or (user_q if submitted and user_q.strip() else None)
     if final_q:
         ss.yome_chat.insert(0, {"q": final_q, "a": ask_yome_ai(final_q, ctx)})
@@ -1520,7 +1573,7 @@ def render_achievements():
             continue
         cls = "badge-unlocked" if b["unlocked"] else "badge-locked"
         status = f"✅ {L('مكتمل', 'Done')} (+{b['points']})" if b["unlocked"] else f"🔒 {b['progress']}"
-        cards_ += f"<div class='badge-card {cls}'><div style='font-size:2.1rem;'>{b['icon']}</div><div style='font-weight:800;'>{b['title']}</div><div style='color:#CBD5E1;font-size:.82rem;'>{b['desc']}</div><div style='color:#F5C26B;font-weight:800;'>{status}</div></div>"
+        cards_ += f"<div class='badge-card {cls}'><div class='badge-icon'>{b['icon']}</div><div style='font-weight:800;'>{b['title']}</div><div style='color:#CBD5E1;font-size:var(--fs-xs);'>{b['desc']}</div><div style='color:#F5C26B;font-weight:800;'>{status}</div></div>"
     st.markdown(f"### 🎖️ {L('أوسمتك', 'Your Badges')} ({unlocked_count}/{len(badges_list)})", unsafe_allow_html=False)
     st.markdown(cards_ + "</div>", unsafe_allow_html=True)
 
@@ -1601,7 +1654,7 @@ def render_settings():
     with s_custom:
         cday = st.selectbox(L("اليوم", "Day"), DAY_ORDER, index=DAY_ORDER.index(DAY_AR), format_func=dn, key="cx_day")
         with st.form("custom_ex_form", clear_on_submit=True):
-            x1, x2 = st.columns([1, 3])
+            x1, x2 = st.columns(2)
             with x1:
                 c_emoji = st.text_input(L("إيموجي", "Emoji"), value="💪")
             with x2:
@@ -1623,10 +1676,8 @@ def render_settings():
         mine = (user.get("custom_ex") or {}).get(cday, [])
         if mine:
             for i, x in enumerate(mine):
-                a, b = st.columns([4, 1])
-                with a:
+                if True:
                     st.markdown(f"<div class='meal'><div>{esc(x[0])} <b>{esc(x[1])}</b></div><div class='meal-cal'>{esc(x[2])} • {esc(x[3])}</div></div>", unsafe_allow_html=True)
-                with b:
                     if st.button(L("🗑️ حذف", "🗑️ Delete"), key=f"cx_del_{cday}_{i}", **BTN):
                         mine.pop(i)
                         user["custom_ex"][cday] = mine
@@ -1682,36 +1733,31 @@ def render_settings():
 # الهيدر + التنقل - نسخة جوال فقط - FIXED
 # =====================================================================
 storage_banner()
-st.markdown(f"<div class='lux-header'><div><span class='brand-logo'>✨ YOMAK</span> <span class='muted'>📅 {dn(DAY_AR)} • {fmt_date(TODAY_DATE)}</span></div>"
-            f"<div style='font-weight:700;'>👋 <span style='color:#F5C26B;'>{esc(name_)}</span> <span class='pill'>🎯 {esc(gl(goal))}</span><span class='pill'>🏅 {user_level}</span><span class='pill'>🔥 {streak} {day_unit}</span></div></div>", unsafe_allow_html=True)
+st.markdown(f"<div class='lux-header'><div class='lux-row'><span class='brand-logo'>✨ YOMAK</span><span class='muted'>📅 {dn(DAY_AR)} • {fmt_date(TODAY_DATE)}</span></div>"
+            f"<div class='lux-row' style='font-weight:700;'>👋 <span style='color:#F5C26B;'>{esc(name_)}</span><span class='pill'>🎯 {esc(gl(goal))}</span><span class='pill'>🏅 {user_level}</span><span class='pill'>🔥 {streak} {day_unit}</span></div></div>", unsafe_allow_html=True)
 lang_button()
 
-NAV = [("home", "🏠", "الرئيسية", "Home", render_home), ("train", "🏋️", "التمارين", "Workouts", render_train), ("eat", "🍽️", "التغذية", "Nutrition", render_nutrition),
-       ("habits", "💧", "عاداتي", "Habits", render_habits), ("progress", "📈", "التقدم", "Progress", render_progress), ("ai", "🤖", "Yome AI", "Yome AI", render_ai),
-       ("ach", "🏆", "الإنجازات", "Achievements", render_achievements), ("set", "⚙️", "الإعدادات", "Settings", render_settings)]
+# أسماء قصيرة عشان تناسب الشريط السفلي في الشاشات الصغيرة
+NAV = [("home", "🏠", "الرئيسية", "Home", render_home), ("train", "🏋️", "تمارين", "Train", render_train), ("eat", "🍽️", "تغذية", "Food", render_nutrition),
+       ("habits", "💧", "عاداتي", "Habits", render_habits), ("progress", "📈", "التقدم", "Progress", render_progress), ("ai", "🤖", "Yome", "Yome", render_ai),
+       ("ach", "🏆", "إنجازات", "Awards", render_achievements), ("set", "⚙️", "إعدادات", "Settings", render_settings)]
 NAV_MAP = {k: (ic, ar_, en_, fn) for k, ic, ar_, en_, fn in NAV}
+
+def go_page(k):
+    ss["page"] = k
 
 if ss.get("page") not in NAV_MAP:
     ss["page"] = "home"
 page = ss["page"]
 
-c1, c2, c3, c4 = st.columns(4)
-cols1 = [c1, c2, c3, c4]
-for idx in range(4):
-    k, ic, ar_, en_, fn = NAV[idx]
-    with cols1[idx]:
-        if st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", use_container_width=True, type="primary" if page == k else "secondary"):
-            ss["page"] = k
-            st.rerun()
+# عنوان الصفحة الحالية
+_ic, _ar_t, _en_t, _fn = NAV_MAP[page]
+st.markdown(f"<div class='sec'><div class='sec-t'>{_ic} {L(_ar_t, _en_t)}</div></div>", unsafe_allow_html=True)
+_fn()
 
-c5, c6, c7, c8 = st.columns(4)
-cols2 = [c5, c6, c7, c8]
-for idx in range(4, 8):
-    k, ic, ar_, en_, fn = NAV[idx]
-    with cols2[idx-4]:
-        if st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", use_container_width=True, type="primary" if page == k else "secondary"):
-            ss["page"] = k
-            st.rerun()
-
-st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
-NAV_MAP[page][3]()
+# شريط التنقل السفلي (ثابت أسفل الشاشة)
+with box("yk_nav"):
+    nav_cols = st.columns(len(NAV))
+    for col, (k, ic, ar_, en_, fn) in zip(nav_cols, NAV):
+        with col:
+            st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", on_click=go_page, args=(k,), type="primary" if page == k else "secondary", **BTN)
