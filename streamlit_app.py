@@ -1,4 +1,4 @@
-# YOMAK 2.1 — صور ثابتة + تمارين حسب الهدف + كم يوم باقي
+# YOMAK 2.1 FINAL - كامل مصحح
 import streamlit as st
 import streamlit.components.v1 as components
 import json, os, hashlib, random, re, hmac, secrets, html, inspect
@@ -10,11 +10,9 @@ try:
     TZ = ZoneInfo("Asia/Riyadh")
 except Exception:
     TZ = None
-
 ICON_URL = "https://raw.githubusercontent.com/USERNAME/REPO/main/yomak-icon.png"
 st.set_page_config(page_title="YOMAK", page_icon=ICON_URL, layout="wide", initial_sidebar_state="collapsed")
 components.html(f"<script>function setIcon(){{var l=document.querySelectorAll(\"link[rel='apple-touch-icon'],link[rel='icon']\");l.forEach(x=>x.remove());var a=document.createElement('link');a.rel='apple-touch-icon';a.href='{ICON_URL}';document.head.appendChild(a);var b=document.createElement('link');b.rel='icon';b.type='image/png';b.href='{ICON_URL}';document.head.appendChild(b);}}setIcon();setTimeout(setIcon,1000);</script>", height=0)
-
 def _fw(fn):
     try:
         if "width" in inspect.signature(fn).parameters: return {"width": "stretch"}
@@ -29,8 +27,6 @@ def show_chart(c):
     except Exception: st.altair_chart(c, use_container_width=True)
 def esc(x): return html.escape(str(x))
 def norm_user(u): return str(u or "").strip().lower()
-
-# ── قاعدة البيانات ──
 def _secret(name):
     v = os.environ.get(name)
     if v: return v
@@ -95,55 +91,9 @@ def check_pw(password, user):
         if not isinstance(user, dict): return False
         _, digest = hash_pw(password, user["salt"]); return hmac.compare_digest(digest, user["hash"])
     except Exception: return False
-
-# ── اللغات ──
 TRANSLATIONS = {
-    "ar": {
-        "home": "🏠 الرئيسية", "workouts": "🏋️ التمارين", "nutrition": "🍽️ التغذية", "habits": "💧 عاداتي",
-        "progress": "📈 التقدم", "reports": "📅 تقاريري", "ai": "🤖 Yome AI", "achievements": "🏆 الإنجازات", "settings": "⚙️ الإعدادات",
-        "welcome": "أهلاً", "save_day": "💾 حفظ اليوم", "water_add": "🥤 +1 كوب ماء", "water_sub": "➖ -1 كوب",
-        "weight": "⚖️ وزنك", "cal_goal": "🔥 هدف السعرات", "points": "🏆 نقاطك", "streak": "🔥 التزامك", "water": "💧 الماء",
-        "today": "📌 اليوم", "week_plan": "📅 جدولك الأسبوعي", "last_7": "📊 إنجازك آخر 7 أيام",
-        "login": "🔑 تسجيل الدخول", "new_acc": "✨ إنشاء حساب جديد", "enter": "دخول الآن 🚀", "start": "ابدأ رحلتي الآن 🎉",
-        "username": "👤 اسم المستخدم", "password": "🔒 كلمة السر", "name": "اسمك 🌟", "age": "العمر", "gender": "الجنس",
-        "height": "الطول (سم) 📏", "weight_input": "الوزن (كجم) ⚖️", "goal": "هدفك 🎯",
-        "reports_title": "📅 تقاريري - الأسبوع / الشهر / السنة", "print": "🖨️ طباعة التقرير",
-        "choose_day": "📆 اختر اليوم", "rest_timer": "⏱️ مؤقت الراحة", "my_meals": "🍽️ جدول وجباتك",
-        "sleep": "😴 النوم", "steps": "🚶 الخطوات", "mood": "🙂 مزاجك وملاحظاتك", "save_habits": "💾 حفظ العادات",
-        "lang_title": "🌐 اللغة / Language", "lang_saved": "تم حفظ اللغة ✅",
-        "all_done": "✅ علّم الكل", "reset": "↩️ إعادة ضبط", "switch_meals": "🔄 تبديل الوجبات",
-        "extra_food": "➕ أكل إضافي (برا الخطة)", "add": "إضافة", "delete": "🗑️ حذف",
-        "bmi": "📊 BMI", "achievements_title": "🎖️ أوسمتك", "profile": "👤 الملف الشخصي", "schedule": "📅 الجدول",
-        "goals": "🎯 الأهداف", "custom": "➕ تمارين مخصصة", "account": "🔐 الحساب", "logout": "🚪 تسجيل خروج",
-        "save_profile": "💾 حفظ الملف الشخصي", "save_schedule": "💾 حفظ الجدول", "save_goals": "💾 حفظ الأهداف",
-        "free": "✨ مجاني 100% - بدون اشتراك", "back": "👋 أهلاً بعودتك إلى YOMAK", "new_title": "🌟 حساب جديد في YOMAK",
-        "yome_title": "Yome AI — مدربك الذكي", "yome_sub": "مجاني 100% - يفهمك بلهجتك العامية ويعرف جدولك وأرقامك",
-        "evaluate": "📊 قيّم حالتي", "what_eat": "🍽️ وش آكل اليوم؟", "my_table": "📅 جدولي", "motivate": "💪 حفزني",
-        "clear_chat": "🧹 مسح المحادثة", "send": "إرسال ✨", "ask": "اكتب سؤالك لـ Yome AI...",
-    },
-    "en": {
-        "home": "🏠 Home", "workouts": "🏋️ Workouts", "nutrition": "🍽️ Nutrition", "habits": "💧 Habits",
-        "progress": "📈 Progress", "reports": "📅 Reports", "ai": "🤖 Yome AI", "achievements": "🏆 Achievements", "settings": "⚙️ Settings",
-        "welcome": "Welcome", "save_day": "💾 Save Day", "water_add": "🥤 +1 Water", "water_sub": "➖ -1 Water",
-        "weight": "⚖️ Weight", "cal_goal": "🔥 Calories Goal", "points": "🏆 Points", "streak": "🔥 Streak", "water": "💧 Water",
-        "today": "📌 Today", "week_plan": "📅 Weekly Plan", "last_7": "📊 Last 7 Days Progress",
-        "login": "🔑 Login", "new_acc": "✨ Create New Account", "enter": "Login Now 🚀", "start": "Start My Journey 🎉",
-        "username": "👤 Username", "password": "🔒 Password", "name": "Your Name 🌟", "age": "Age", "gender": "Gender",
-        "height": "Height (cm) 📏", "weight_input": "Weight (kg) ⚖️", "goal": "Your Goal 🎯",
-        "reports_title": "📅 My Reports - Week / Month / Year", "print": "🖨️ Print Report",
-        "choose_day": "📆 Choose Day", "rest_timer": "⏱️ Rest Timer", "my_meals": "🍽️ Your Meals",
-        "sleep": "😴 Sleep", "steps": "🚶 Steps", "mood": "🙂 Mood & Notes", "save_habits": "💾 Save Habits",
-        "lang_title": "🌐 Language / اللغة", "lang_saved": "Language saved ✅",
-        "all_done": "✅ Mark All", "reset": "↩️ Reset", "switch_meals": "🔄 Switch Meals",
-        "extra_food": "➕ Extra Food (Outside Plan)", "add": "Add", "delete": "🗑️ Delete",
-        "bmi": "📊 BMI", "achievements_title": "🎖️ Your Badges", "profile": "👤 Profile", "schedule": "📅 Schedule",
-        "goals": "🎯 Goals", "custom": "➕ Custom Workouts", "account": "🔐 Account", "logout": "🚪 Logout",
-        "save_profile": "💾 Save Profile", "save_schedule": "💾 Save Schedule", "save_goals": "💾 Save Goals",
-        "free": "✨ 100% Free - No Subscription", "back": "👋 Welcome Back to YOMAK", "new_title": "🌟 New Account in YOMAK",
-        "yome_title": "Yome AI — Your Smart Coach", "yome_sub": "100% Free - Understands you and knows your plan & numbers",
-        "evaluate": "📊 Evaluate Me", "what_eat": "🍽️ What Should I Eat?", "my_table": "📅 My Schedule", "motivate": "💪 Motivate Me",
-        "clear_chat": "🧹 Clear Chat", "send": "Send ✨", "ask": "Ask Yome AI...",
-    }
+    "ar": {"home": "🏠 الرئيسية", "workouts": "🏋️ التمارين", "nutrition": "🍽️ التغذية", "habits": "💧 عاداتي", "progress": "📈 التقدم", "reports": "📅 تقاريري", "ai": "🤖 Yome AI", "achievements": "🏆 الإنجازات", "settings": "⚙️ الإعدادات", "welcome": "أهلاً", "save_day": "💾 حفظ اليوم", "water_add": "🥤 +1 كوب ماء", "water_sub": "➖ -1 كوب", "weight": "⚖️ وزنك", "cal_goal": "🔥 هدف السعرات", "points": "🏆 نقاطك", "streak": "🔥 التزامك", "water": "💧 الماء", "today": "📌 اليوم", "week_plan": "📅 جدولك الأسبوعي", "last_7": "📊 إنجازك آخر 7 أيام", "login": "🔑 تسجيل الدخول", "new_acc": "✨ إنشاء حساب جديد", "enter": "دخول الآن 🚀", "start": "ابدأ رحلتي الآن 🎉", "username": "👤 اسم المستخدم", "password": "🔒 كلمة السر", "name": "اسمك 🌟", "age": "العمر", "gender": "الجنس", "height": "الطول (سم) 📏", "weight_input": "الوزن (كجم) ⚖️", "goal": "هدفك 🎯", "reports_title": "📅 تقاريري - الأسبوع / الشهر / السنة", "print": "🖨️ طباعة التقرير", "choose_day": "📆 اختر اليوم", "rest_timer": "⏱️ مؤقت الراحة", "my_meals": "🍽️ جدول وجباتك", "sleep": "😴 النوم", "steps": "🚶 الخطوات", "mood": "🙂 مزاجك وملاحظاتك", "save_habits": "💾 حفظ العادات", "lang_title": "🌐 اللغة / Language", "lang_saved": "تم حفظ اللغة ✅", "all_done": "✅ علّم الكل", "reset": "↩️ إعادة ضبط", "switch_meals": "🔄 تبديل الوجبات", "extra_food": "➕ أكل إضافي (برا الخطة)", "add": "إضافة", "delete": "🗑️ حذف", "bmi": "📊 BMI", "achievements_title": "🎖️ أوسمتك", "profile": "👤 الملف الشخصي", "schedule": "📅 الجدول", "goals": "🎯 الأهداف", "custom": "➕ تمارين مخصصة", "account": "🔐 الحساب", "logout": "🚪 تسجيل خروج", "save_profile": "💾 حفظ الملف الشخصي", "save_schedule": "💾 حفظ الجدول", "save_goals": "💾 حفظ الأهداف", "free": "✨ مجاني 100% - بدون اشتراك", "back": "👋 أهلاً بعودتك إلى YOMAK", "new_title": "🌟 حساب جديد في YOMAK", "yome_title": "Yome AI — مدربك الذكي", "yome_sub": "مجاني 100% - يفهمك بلهجتك العامية ويعرف جدولك وأرقامك", "evaluate": "📊 قيّم حالتي", "what_eat": "🍽️ وش آكل اليوم؟", "my_table": "📅 جدولي", "motivate": "💪 حفزني", "clear_chat": "🧹 مسح المحادثة", "send": "إرسال ✨", "ask": "اكتب سؤالك لـ Yome AI..."},
+    "en": {"home": "🏠 Home", "workouts": "🏋️ Workouts", "nutrition": "🍽️ Nutrition", "habits": "💧 Habits", "progress": "📈 Progress", "reports": "📅 Reports", "ai": "🤖 Yome AI", "achievements": "🏆 Achievements", "settings": "⚙️ Settings", "welcome": "Welcome", "save_day": "💾 Save Day", "water_add": "🥤 +1 Water", "water_sub": "➖ -1 Water", "weight": "⚖️ Weight", "cal_goal": "🔥 Calories Goal", "points": "🏆 Points", "streak": "🔥 Streak", "water": "💧 Water", "today": "📌 Today", "week_plan": "📅 Weekly Plan", "last_7": "📊 Last 7 Days Progress", "login": "🔑 Login", "new_acc": "✨ Create New Account", "enter": "Login Now 🚀", "start": "Start My Journey 🎉", "username": "👤 Username", "password": "🔒 Password", "name": "Your Name 🌟", "age": "Age", "gender": "Gender", "height": "Height (cm) 📏", "weight_input": "Weight (kg) ⚖️", "goal": "Your Goal 🎯", "reports_title": "📅 My Reports - Week / Month / Year", "print": "🖨️ Print Report", "choose_day": "📆 Choose Day", "rest_timer": "⏱️ Rest Timer", "my_meals": "🍽️ Your Meals", "sleep": "😴 Sleep", "steps": "🚶 Steps", "mood": "🙂 Mood & Notes", "save_habits": "💾 Save Habits", "lang_title": "🌐 Language / اللغة", "lang_saved": "Language saved ✅", "all_done": "✅ Mark All", "reset": "↩️ Reset", "switch_meals": "🔄 Switch Meals", "extra_food": "➕ Extra Food (Outside Plan)", "add": "Add", "delete": "🗑️ Delete", "bmi": "📊 BMI", "achievements_title": "🎖️ Your Badges", "profile": "👤 Profile", "schedule": "📅 Schedule", "goals": "🎯 Goals", "custom": "➕ Custom Workouts", "account": "🔐 Account", "logout": "🚪 Logout", "save_profile": "💾 Save Profile", "save_schedule": "💾 Save Schedule", "save_goals": "💾 Save Goals", "free": "✨ 100% Free - No Subscription", "back": "👋 Welcome Back to YOMAK", "new_title": "🌟 New Account in YOMAK", "yome_title": "Yome AI — Your Smart Coach", "yome_sub": "100% Free - Understands you and knows your plan & numbers", "evaluate": "📊 Evaluate Me", "what_eat": "🍽️ What Should I Eat?", "my_table": "📅 My Schedule", "motivate": "💪 Motivate Me", "clear_chat": "🧹 Clear Chat", "send": "Send ✨", "ask": "Ask Yome AI..."}
 }
 def get_lang():
     try:
@@ -166,8 +116,6 @@ def set_lang(new_lang):
             u["settings"]["lang"] = new_lang
             put_user(st.session_state.get("user"), u)
     except Exception: pass
-
-# ── الثوابت ──
 DAYS = {"Saturday": "السبت", "Sunday": "الأحد", "Monday": "الاثنين", "Tuesday": "الثلاثاء", "Wednesday": "الأربعاء", "Thursday": "الخميس", "Friday": "الجمعة"}
 DAY_ORDER = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"]
 MONTHS = {1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو", 7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"}
@@ -179,8 +127,6 @@ MOODS = ["—", "😄 ممتاز", "🙂 جيد", "😐 عادي", "😫 تعب�
 ACTIVITY = {"خامل 🛋️": 1.2, "خفيف 🚶": 1.4, "متوسط 🏃": 1.55, "عالي 🔥": 1.725}
 DEFAULT_SETTINGS = {"water_goal": 8, "sleep_goal": 8, "steps_goal": 8000, "target_weight": 0.0, "activity": "خفيف 🚶", "cal_override": 0, "rest_seconds": 45, "lang": "ar"}
 DEFAULT_SCHEDULE = {d: "workout" for d in DAY_ORDER}; DEFAULT_SCHEDULE["الجمعة"] = "rest"
-
-# ── تمارين حسب الهدف ──
 WORKOUTS_BASE = {
     "السبت": [("🦵", "القرفصاء", "3 × 12", "رجلين"), ("💪", "ضغط على الركبتين", "3 × 10", "صدر"), ("⏱️", "بلانك", "3 × 20 ث", "بطن"), ("🍑", "الجسر", "3 × 12", "مؤخرة"), ("🏃", "رفع الركبة", "3 × 20 ث", "لياقة")],
     "الأحد": [("🚶", "اندفاع أمامي", "3 × 10", "رجلين"), ("🐶", "طائر وكلب", "3 × 10", "ظهر"), ("🙌", "تعلق بالبار", "3 × 15 ث", "قبضة"), ("💪", "ضغط كامل", "3 × 8", "صدر"), ("⏱️", "بلانك جانبي", "3 × 15 ث", "بطن")],
@@ -191,10 +137,10 @@ WORKOUTS_BASE = {
     "الجمعة": [("🧘", "تمدد كامل", "10 دقائق", "استرخاء"), ("🧘", "يوغا خفيفة", "10 دقائق", "مرونة"), ("🚶", "مشي خفيف", "15 دقيقة", "استشفاء"), ("😮‍💨", "تنفس عميق", "5 دقائق", "استرخاء")],
 }
 GOAL_MODS = {
-    "زيادة وزن 💪": {"suffix": " — ركز قوة، راحة 90 ث", "extra": [("🥩", "ضغط بطيء جداً", "4 × 8", "قوة"), ("🦵", "قرفصاء بطيء", "4 × 8", "قوة")], "remove_cardio": True, "reps_note": "تكرار أقل وتركيز أعلى لبناء العضل"},
-    "نقصان وزن 🔥": {"suffix": " — حرق عالي", "extra": [("🔥", "قفز نجمة", "3 × 20", "حرق"), ("🏃", "جري بالمكان سريع", "3 × 45 ث", "حرق"), ("⚡", "بيربي إضافي", "3 × 10", "حرق")], "remove_cardio": False, "reps_note": "تكرار أعلى وكارديو أكثر لحرق الدهون"},
-    "ثبات ⚖️": {"suffix": "", "extra": [], "remove_cardio": False, "reps_note": "متوازن: قوة + لياقة"},
-    "لياقة 🏃": {"suffix": " — تحمل", "extra": [("🏃", "جري بالمكان", "4 × 45 ث", "تحمل"), ("🦵", "قرفصاء قفز", "3 × 15", "تحمل")], "remove_cardio": False, "reps_note": "تحمل وكارديو أعلى"},
+    "زيادة وزن 💪": {"extra": [("🥩", "ضغط بطيء جداً", "4 × 8", "قوة"), ("🦵", "قرفصاء بطيء", "4 × 8", "قوة")], "remove_cardio": True, "reps_note": "تكرار أقل وتركيز أعلى لبناء العضل"},
+    "نقصان وزن 🔥": {"extra": [("🔥", "قفز نجمة", "3 × 20", "حرق"), ("🏃", "جري بالمكان سريع", "3 × 45 ث", "حرق"), ("⚡", "بيربي إضافي", "3 × 10", "حرق")], "remove_cardio": False, "reps_note": "تكرار أعلى وكارديو أكثر لحرق الدهون"},
+    "ثبات ⚖️": {"extra": [], "remove_cardio": False, "reps_note": "متوازن: قوة + لياقة"},
+    "لياقة 🏃": {"extra": [("🏃", "جري بالمكان", "4 × 45 ث", "تحمل"), ("🦵", "قرفصاء قفز", "3 × 15", "تحمل")], "remove_cardio": False, "reps_note": "تحمل وكارديو أعلى"},
 }
 def get_workouts_for_goal(day, goal):
     base = list(WORKOUTS_BASE.get(day, WORKOUTS_BASE["السبت"]))
@@ -207,8 +153,6 @@ WORKOUTS = WORKOUTS_BASE
 RECOVERY = WORKOUTS_BASE["الجمعة"]; PLAN_NAMES = [d for d in DAY_ORDER if d != "الجمعة"]
 PLAN_LABEL = {"السبت": "رجلين وصدر", "الأحد": "ظهر وقبضة", "الاثنين": "حرق وكارديو", "الثلاثاء": "جسم كامل خفيف", "الأربعاء": "ظهر وتراي", "الخميس": "حرق شديد"}
 AUTO_PLAN = {d: d for d in PLAN_NAMES}; AUTO_PLAN["الجمعة"] = "الخميس"
-
-# ── بديل الصور: بطاقة إيموجي ثابتة 100% ──
 EX_VISUAL = {
     "القرفصاء": ("🦵", "انزل ببطء 3 ثواني"), "قرفصاء قفز": ("🔥", "اقفز فوق"), "قرفصاء + قفز": ("🔥", "قرفصاء + قفز"),
     "ضغط": ("💪", "جسمك خط واحد"), "ضغط على الركبتين": ("💪", "على ركبك أسهل"), "ضغط كامل": ("💪", "صدرك قريب من الأرض"), "ضغط ماسي": ("💎", "يدينك على شكل معين"), "ضغط بطيء جداً": ("💪", "انزل 4 ثواني"),
@@ -222,32 +166,9 @@ EX_VISUAL = {
     "يوغا خفيفة": ("🧘", "تنفس عميق"), "مشي خفيف": ("🚶", "امش على راحتك"), "تنفس عميق": ("😮‍💨", "شهيق 4 - زفير 6"),
     "قفز نجمة": ("⭐", "اقفز وافتح يدينك ورجولك"), "قرفصاء بطيء": ("🦵", "انزل 4 ثواني واطلع"),
 }
-def ex_visual(n):
-    return EX_VISUAL.get(n, ("💪", "سو التمرين ببطء"))
+def ex_visual(n): return EX_VISUAL.get(n, ("💪", "سو التمرين ببطء"))
 def ex_tip(n):
-    t = {
-        "القرفصاء": "رجولك بعرض الكتف، انزل ببطء 3 ثواني، ظهرك مستقيم، ركبك لا تتجاوز أصابعك.",
-        "ضغط": "يدك تحت كتفك، جسمك خط واحد، انزل صدرك قريب من الأرض واطلع.",
-        "ضغط على الركبتين": "نفس الضغط بس على ركبك، أسهل للمبتدئين.",
-        "ضغط ماسي": "يدينك جنب بعض على شكل معين تحت صدرك، يركز على التراي.",
-        "بلانك": "على سواعدك، بطنك مشدود، لا ترفع مؤخرتك ولا تنزلها.",
-        "بلانك جانبي": "على جنب واحد، جسمك خط واحد، وبدل الجهة.",
-        "بلانك لمس كتف": "وضع بلانك، المس كتفك اليمين بيدك اليسار وبالعكس.",
-        "الجسر": "نايم على ظهرك، ارفع مؤخرتك فوق، شدها ثانيتين، وانزل ببطء.",
-        "جسر برجل واحدة": "نفس الجسر بس رجل واحدة مرفوعة.",
-        "رفع الركبة": "ارفع ركبتك عالي لين توصل لمستوى الخصر، وبدل بسرعة.",
-        "اندفاع أمامي": "خطوة كبيرة قدام، ركبتك 90 درجة، ظهرك مستقيم.",
-        "اندفاع خلفي": "خطوة للخلف، انزل ببطء، وارجع.",
-        "طائر وكلب": "على الأربع، مد يدك اليمين ورجلك اليسار مع بعض، ثبت ثانيتين.",
-        "تعلق بالبار": "امسك البار، جسمك مرتخي، خلك معلق 15-20 ثانية.",
-        "بيربي": "انزل، سوي ضغط، قوم، اقفز فوق.",
-        "سوبرمان": "نايم على بطنك، ارفع يدينك ورجولك مع بعض مثل سوبرمان.",
-        "تمدد": "مدد العضلة بهدوء بدون ما تهز، خلك 20-30 ثانية.",
-        "تمدد كامل": "مدد كل جسمك: رجلين، ظهر، صدر، كتف، رقبة.",
-        "يوغا خفيفة": "حركات هادية، تنفس عميق، ركز على الاسترخاء.",
-        "مشي خفيف": "امش على راحتك 15 دقيقة، هذا للاستشفاء.",
-        "تنفس عميق": "خذ نفس 4 ثواني، احبسه 4، وطلعه 6 ثواني.",
-    }
+    t = {"القرفصاء": "رجولك بعرض الكتف، انزل ببطء 3 ثواني، ظهرك مستقيم.", "ضغط": "يدك تحت كتفك، جسمك خط واحد، انزل صدرك قريب من الأرض واطلع.", "ضغط على الركبتين": "نفس الضغط بس على ركبك، أسهل للمبتدئين.", "ضغط ماسي": "يدينك جنب بعض على شكل معين تحت صدرك، يركز على التراي.", "بلانك": "على سواعدك، بطنك مشدود، لا ترفع مؤخرتك ولا تنزلها.", "بلانك جانبي": "على جنب واحد، جسمك خط واحد، وبدل الجهة.", "بلانك لمس كتف": "وضع بلانك، المس كتفك اليمين بيدك اليسار وبالعكس.", "الجسر": "نايم على ظهرك، ارفع مؤخرتك فوق، شدها ثانيتين، وانزل ببطء.", "جسر برجل واحدة": "نفس الجسر بس رجل واحدة مرفوعة.", "رفع الركبة": "ارفع ركبتك عالي لين توصل لمستوى الخصر، وبدل بسرعة.", "اندفاع أمامي": "خطوة كبيرة قدام، ركبتك 90 درجة، ظهرك مستقيم.", "اندفاع خلفي": "خطوة للخلف، انزل ببطء، وارجع.", "طائر وكلب": "على الأربع، مد يدك اليمين ورجلك اليسار مع بعض، ثبت ثانيتين.", "تعلق بالبار": "امسك البار، جسمك مرتخي، خلك معلق 15-20 ثانية.", "بيربي": "انزل، سوي ضغط، قوم، اقفز فوق.", "سوبرمان": "نايم على بطنك، ارفع يدينك ورجولك مع بعض مثل سوبرمان.", "تمدد": "مدد العضلة بهدوء بدون ما تهز، خلك 20-30 ثانية.", "تمدد كامل": "مدد كل جسمك: رجلين، ظهر، صدر، كتف، رقبة.", "يوغا خفيفة": "حركات هادية، تنفس عميق، ركز على الاسترخاء.", "مشي خفيف": "امش على راحتك 15 دقيقة، هذا للاستشفاء.", "تنفس عميق": "خذ نفس 4 ثواني، احبسه 4، وطلعه 6 ثواني."}
     return t.get(n, "سو التمرين ببطء وركز على العضلة.")
 MEALS = {
     "زيادة وزن 💪": [("🌅 فطور", "بيض 3 + خبز + حليب + موز", "550 سعرة"), ("🍌 سناك", "مكسرات + زبادي + عسل", "300 سعرة"), ("🍗 غداء", "رز + دجاج 200غ + سلطة", "750 سعرة"), ("🥣 سناك", "شوفان + حليب + تمر", "350 سعرة"), ("🐟 عشاء", "تونة + خبز + خضار", "500 سعرة")],
@@ -281,20 +202,15 @@ def style_chart(c):
 def print_btn(key_suffix):
     if st.button(T("print"), key=f"print_{key_suffix}", **BTN):
         components.html("<script>window.print()</script>", height=0); st.info("من الايفون: مشاركة > طباعة / حفظ PDF")
-
-# ── كم يوم باقي لك توصل وزنك؟ ──
 def days_to_target(current_w, target_w, goal, weights_list=None):
     if not target_w or target_w <= 0: return None
     diff = round(float(target_w) - float(current_w), 1)
     if abs(diff) < 0.3:
         return {"left": 0, "days": 0, "date": TODAY_DATE, "rate": 0, "done": True, "msg": "وصلت هدفك! 👑"}
     is_loss = diff < 0
-    if "نقصان" in goal or is_loss:
-        weekly = 0.5; kind = "نقصان"
-    elif "زيادة" in goal or not is_loss:
-        weekly = 0.4; kind = "زيادة"
-    else:
-        weekly = 0.5; kind = "نقصان" if is_loss else "زيادة"
+    if "نقصان" in goal or is_loss: weekly = 0.5; kind = "نقصان"
+    elif "زيادة" in goal or not is_loss: weekly = 0.4; kind = "زيادة"
+    else: weekly = 0.5; kind = "نقصان" if is_loss else "زيادة"
     try:
         if weights_list and len(weights_list) >= 2:
             ws = sorted([x for x in weights_list if isinstance(x, dict) and x.get("date")], key=lambda x: x["date"])
@@ -303,21 +219,12 @@ def days_to_target(current_w, target_w, goal, weights_list=None):
                 w_change = float(ws[-1].get("w", current_w) or current_w) - float(ws[0].get("w", current_w) or current_w)
                 if days_span >= 7 and abs(w_change) > 0.2:
                     real_weekly = abs(w_change) / days_span * 7
-                    if 0.1 <= real_weekly <= 1.2:
-                        weekly = round(real_weekly, 2)
+                    if 0.1 <= real_weekly <= 1.2: weekly = round(real_weekly, 2)
     except Exception: pass
-    total_kg = abs(diff)
-    weeks = total_kg / max(weekly, 0.1)
-    days = int(round(weeks * 7))
-    target_date = TODAY_DATE + timedelta(days=days)
-    months = MONTHS[target_date.month]
-    date_txt = f"{target_date.day} {months} {target_date.year}"
-    if is_loss:
-        msg = f"باقي لك تنقص {total_kg} كجم • بمعدل {weekly} كجم بالأسبوع • بتوصل {target_w} كجم بعد {days} يوم تقريباً • بتاريخ {date_txt} 🔥"
-    else:
-        msg = f"باقي لك تزيد {total_kg} كجم • بمعدل {weekly} كجم بالأسبوع • بتوصل {target_w} كجم بعد {days} يوم تقريباً • بتاريخ {date_txt} 💪"
+    total_kg = abs(diff); weeks = total_kg / max(weekly, 0.1); days = int(round(weeks * 7)); target_date = TODAY_DATE + timedelta(days=days); months = MONTHS[target_date.month]; date_txt = f"{target_date.day} {months} {target_date.year}"
+    if is_loss: msg = f"باقي لك تنقص {total_kg} كجم • بمعدل {weekly} كجم بالأسبوع • بتوصل {target_w} كجم بعد {days} يوم تقريباً • بتاريخ {date_txt} 🔥"
+    else: msg = f"باقي لك تزيد {total_kg} كجم • بمعدل {weekly} كجم بالأسبوع • بتوصل {target_w} كجم بعد {days} يوم تقريباً • بتاريخ {date_txt} 💪"
     return {"left": total_kg, "days": days, "date": target_date, "rate": weekly, "done": False, "msg": msg, "kind": kind, "date_txt": date_txt}
-
 def ensure_user(u):
     if not isinstance(u, dict): u = {}
     if not isinstance(u.get("name"), str) or not u.get("name"): u["name"] = "بطل YOMAK"
@@ -347,7 +254,6 @@ def ensure_user(u):
     for dk in list(u["daily"].keys()):
         if not isinstance(u["daily"][dk], dict): u["daily"][dk] = {}
     return u
-
 def plan_for(u, day_ar):
     try:
         if not isinstance(u, dict): return list(RECOVERY)
@@ -413,9 +319,7 @@ def evaluate_achievements(u, live, streak, eaten_all, target_reached):
         for idx, (th, nm) in enumerate(LEVELS):
             if pts >= th: level = nm; nxt = LEVELS[idx+1] if idx+1 < len(LEVELS) else None
         return badges, pts, level, nxt
-    except Exception:
-        return [], 0, LEVELS[0][1], None
-
+    except Exception: return [], 0, LEVELS[0][1], None
 def nz(s):
     s = str(s).lower()
     for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ى", "ي"), ("ة", "ه")): s = s.replace(a, b)
@@ -431,10 +335,10 @@ def ask_yome_ai(prompt, c):
     if has(q, ["سلام", "هلا", "مرحبا", "هاي", "hi", "hello"]): return f"هلا والله {name} 👋 نورت YOMAK!\nاسألني: (قيم حالتي) أو (وش اكل اليوم) أو (جدولي) أو (ابي انحف) أو (حفزني) أو (كم باقي لي)"
     if has(q, ["كم باقي", "متى اوصل", "متى بوصل", "كم يوم", "كم اسبوع"]):
         if forecast: return f"حسابك يا {name} ⏳\n\n• وزنك الحين {w} كجم\n• هدفك {tw} كجم\n• {forecast['msg']}\n\nإذا التزمت كل يوم، بتوصل قبل التاريخ هذا. لا تكسر السلسلة! 🔥"
-        return f"حط هدفك أول يا {name} من ⚙️ الإعدادات > الأهداف > الوزن المستهدف، وأنا أحسب لك باليوم والتاريخ بالضبط."
+        return f"حط هدفك أول يا {name} من الإعدادات > الأهداف > الوزن المستهدف، وأنا أحسب لك باليوم والتاريخ بالضبط."
     if has(q, ["جدولي", "ايام التمرين", "ايام الراحه", "اجازه", "راحه"]):
         sched = u.get("schedule") or {}; work = [d for d in DAY_ORDER if sched.get(d) == "workout"]; rest = [d for d in DAY_ORDER if sched.get(d) == "rest"]
-        return f"جدولك الأسبوعي يا {name} 📅\n\n🏋️ أيام التمرين ({len(work)}): {'، '.join(work) or 'لا يوجد'}\n😴 أيام الراحة ({len(rest)}): {'، '.join(rest) or 'لا يوجد'}\n\nاليوم {DAY_AR}: {'تمرين 💪' if c['day_type'] == 'workout' else 'راحة، وقت الاستشفاء 😴'}\n\nتمارينك مخصصة لهدفك: {goal} - {GOAL_MODS.get(goal, {}).get('reps_note','')}{forecast_txt}\n\nتقدر تعدل الجدول من ⚙️ الإعدادات > الجدول."
+        return f"جدولك الأسبوعي يا {name} 📅\n\n🏋️ أيام التمرين ({len(work)}): {'، '.join(work) or 'لا يوجد'}\n😴 أيام الراحة ({len(rest)}): {'، '.join(rest) or 'لا يوجد'}\n\nاليوم {DAY_AR}: {'تمرين 💪' if c['day_type'] == 'workout' else 'راحة، وقت الاستشفاء 😴'}\n\nتمارينك مخصصة لهدفك: {goal} - {GOAL_MODS.get(goal, {}).get('reps_note','')}{forecast_txt}"
     if has(q, ["التزام", "ستريك", "متتاليه", "سلسله"]): return f"التزامك 🔥\n\n• سلسلتك الحالية: {c['streak']} يوم\n• أفضل سلسلة: {c['best']} يوم\n\nالسر إنك ما تكسر السلسلة، حتى لو يوم خفيف 💪{forecast_txt}"
     if has(q, ["زيد", "زياده", "اسمن", "سمن", "نحيف", "ضعيف"]): return f"خطة الزيادة يا {name} 👑\n\n• وزنك {w} كجم والمثالي {imin}-{imax}\n• سعراتك {cal}\n• بروتينك {protein}غ يوميا\n\n1. كل 5 وجبات ولا تترك وجبة\n2. قبل النوم: زبادي + موز + زبدة فول سوداني\n3. ركز على القرفصاء والضغط والجسر - تكرار أقل وتركيز أعلى\n4. اشرب {water_need} لتر ماء\n\nوجبة سحرية: رز + دجاج 200غ + بطاطس + عصير مانجو = 850 سعرة 🔥{forecast_txt}"
     if has(q, ["انحف", "نقص", "احرق", "دهون", "كرش", "دايت", "رجيم"]):
@@ -452,7 +356,6 @@ def ask_yome_ai(prompt, c):
     if has(q, ["تحفيز", "حفز", "كسل", "ملل", "طفشت", "استسلم", "صعب"]): return f"{name} اسمعني ❤️\n\nكل الأبطال بدوا من الصفر زيك. الفرق إنهم ما وقفوا.\n\nتحدي اليوم: سوّ تمرين واحد بس. إذا سويته بتكمل الباقي لحالك لأن الحماس يجي بعد البداية.\n\nأنا معك، يلا نبدأ؟ 💪{forecast_txt}"
     if has(q, ["تقييم", "قيم", "حالتي", "تحليل", "تقرير", "وضعي"]): return f"تقييم Yome AI لك يا {name} 📊\n\n• الوزن {w} كجم | BMI {bmi} | المثالي {imin}-{imax}\n• سعراتك {cal} (أكلت {c['eaten']}) | بروتينك {protein}غ\n• تمارين {c['done']}/{c['total']} | ماء {c['water']}/{cfg.get('water_goal', 8)} | نوم {c['sleep']} س\n• التزامك {c['streak']} يوم متتالي 🔥\n• هدفك {goal} - تمارينك مخصصة له\n{forecast_txt}\n\nاستمر كذا وبتوصل قبل ما تتوقع 👑"
     return f"فهمت عليك يا {name} ✨\n\nوزنك {w} كجم، هدفك {goal}، سعراتك {cal}\n• ماء {c['water']}/{cfg.get('water_goal', 8)}\n• تمارين {DAY_AR} ({c['done']}/{c['total']})\n• بروتينك {protein}غ\n\nجرب: (قيم حالتي) (جدولي) (ابي انحف) (وش اكل اليوم) (كم باقي لي) (حفزني){forecast_txt}"
-
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
@@ -510,14 +413,12 @@ h1,h2,h3,h4,.stMarkdown p,.stMarkdown li,[data-testid="stWidgetLabel"] p,[data-t
 @media (max-width:640px) {.hero h1 {font-size:2.2rem !important;} .chip {font-size:0.68rem;}}
 </style>
 """, unsafe_allow_html=True)
-
 for k, v in [("user", None), ("udata", None), ("show_reg", False), ("water", 0), ("done", set()), ("meals", set()), ("extra_food", []), ("loaded_day", None), ("yome_chat", []), ("alt_meal_mode", False), ("lang", "ar")]:
     if k not in st.session_state: st.session_state[k] = v
 def logout():
     lang_now = get_lang()
     st.session_state.user=None; st.session_state.udata=None; st.session_state.loaded_day=None; st.session_state.yome_chat=[]
     st.session_state["lang"] = lang_now
-
 cur_lang_top = get_lang()
 lt1, lt2 = st.columns(2)
 with lt1:
@@ -526,7 +427,6 @@ with lt1:
 with lt2:
     if st.button("🇺🇸 English", key="lang_top_en", disabled=(cur_lang_top == "en"), **BTN):
         set_lang("en"); st.rerun()
-
 if st.session_state.user is None:
     lang_now = get_lang()
     hero_sub = "تطبيقك الذكي للرياضة • التغذية • العادات • Yome AI" if lang_now == "ar" else "Your Smart App for Fitness • Nutrition • Habits • Yome AI"
@@ -567,7 +467,6 @@ if st.session_state.user is None:
                 new_user["settings"]["lang"] = st.session_state.get("lang", "ar")
                 put_user(key,new_user); st.session_state.udata=new_user; st.session_state.user=key; st.session_state.loaded_day=None; st.session_state.yome_chat=[]; st.rerun()
     st.stop()
-
 if st.session_state.udata is None:
     _fresh=get_user(st.session_state.user)
     if not _fresh: logout(); st.rerun()
@@ -617,7 +516,6 @@ else: target_reached=False
 all_meals_done=len(st.session_state.meals)>=len(current_meals) and len(current_meals)>0
 badges_list,total_points,user_level,next_level=evaluate_achievements(user,live,streak,all_meals_done,target_reached); unlocked_count=sum(1 for b in badges_list if b["unlocked"])
 st.markdown(f"""<div class="lux-header"><div><span class="brand-logo">✨ YOMAK</span><span style="margin-right:12px; color:#94A3B8;">📅 {DAY_AR} • {DATE_STR}</span></div><div style="font-weight:700;">👋 {T('welcome')} <span style="color:#FBBF24;">{esc(name)}</span> | 🎯 {esc(goal)} | 🏅 {user_level} | 🔥 {streak} {'يوم' if get_lang()=='ar' else 'days'}</div></div>""", unsafe_allow_html=True)
-
 def render_home():
     type_html=("<span class='tag tag-work'>🏋️ يوم تمرين</span>" if day_type=="workout" else "<span class='tag tag-rest'>😴 يوم راحة</span>") if get_lang()=="ar" else ("<span class='tag tag-work'>🏋️ Workout Day</span>" if day_type=="workout" else "<span class='tag tag-rest'>😴 Rest Day</span>")
     if forecast:
@@ -645,11 +543,9 @@ def render_home():
         if st.button(T("save_day"), key="home_save", **BTN): save_day(); st.success("تم الحفظ 💪 / Saved 💪")
     st.markdown(f"### {T('last_7')}")
     df=pd.DataFrame(history_rows(user,7)); ch=alt.Chart(df).mark_bar(cornerRadiusTopLeft=8,cornerRadiusTopRight=8,color="#A855F7").encode(x=alt.X("day:N",sort=None,title=None),y=alt.Y("score:Q",title="الإنجاز %" if get_lang()=="ar" else "Progress %",scale=alt.Scale(domain=[0,100])),tooltip=["date","score","water","ex"]).properties(height=220); show_chart(style_chart(ch))
-
 def rest_timer(sec):
     page="""<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:center;color:#fff;background:linear-gradient(135deg,#4F46E5,#DB2777);border-radius:20px;padding:14px;"><div style="font-weight:800;">⏱️ مؤقت الراحة بين المجموعات</div><div id="t" style="font-size:2.6rem;font-weight:900;">__SEC__</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;"><button onclick="go(__SEC__)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">▶ ابدأ __SEC__ث</button><button onclick="go(30)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">30ث</button><button onclick="go(60)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">60ث</button><button onclick="go(90)" style="padding:8px 14px;border:0;border-radius:12px;font-weight:800;cursor:pointer;">90ث</button></div></div><script>var sec=__SEC__, iv=null; function show(){document.getElementById('t').textContent=sec;} function go(s){clearInterval(iv);sec=s;show();iv=setInterval(function(){sec--;show();if(sec<=0){clearInterval(iv);document.getElementById('t').textContent='يلا! 💪';try{navigator.vibrate(400);}catch(e){}}},1000);}</script>""".replace("__SEC__",str(sec))
     components.html(page,height=190)
-
 def render_workouts():
     view=st.selectbox(T("choose_day"),DAY_ORDER,index=DAY_ORDER.index(DAY_AR),key="view_day"); is_today=view==DAY_AR; vtype=(user.get("schedule") or {}).get(view,"workout"); plan=plan_for(user,view)
     badge="<span class='tag tag-work'>🏋️ تمرين</span>" if vtype=="workout" else "<span class='tag tag-rest'>😴 راحة</span>"
@@ -672,7 +568,6 @@ def render_workouts():
     st.markdown(f"### {T('rest_timer')}"); rest_timer(int(cfg.get("rest_seconds",45) or 45))
     if user.get("workouts"):
         st.markdown("### 🗂️ آخر جلساتك / Last Sessions"); wdf=pd.DataFrame(user["workouts"][-8:][::-1]); wdf=wdf[["date","day","count"]]; wdf.columns=["التاريخ / Date","اليوم / Day","عدد التمارين / Count"]; show_df(wdf)
-
 def render_nutrition():
     left=cal-eaten
     st.markdown(f"""<div class="stats-grid"><div class="stat-card"><div class="stat-title">{'🎯 الهدف' if get_lang()=='ar' else '🎯 Goal'}</div><div class="stat-val">{cal}</div></div><div class="stat-card"><div class="stat-title">{'🍴 أكلت' if get_lang()=='ar' else '🍴 Eaten'}</div><div class="stat-val">{eaten}</div></div><div class="stat-card"><div class="stat-title">{'✅ متبقي' if left>=0 else '⚠️ زيادة'}</div><div class="stat-val">{abs(left)}</div></div></div>{bar(eaten/max(cal,1)*100,'linear-gradient(90deg,#F59E0B,#EF4444)')}<div class="glass"><div class="section-title">{'🧬 توزيع المغذيات اليومي' if get_lang()=='ar' else '🧬 Daily Macros'}</div><div>🥩 {'بروتين' if get_lang()=='ar' else 'Protein'}: <b style="color:#FBBF24;">{protein_g}غ / g</b> &nbsp;|&nbsp; 🍚 {'كارب' if get_lang()=='ar' else 'Carbs'}: <b style="color:#FBBF24;">{carb_g}غ / g</b> &nbsp;|&nbsp; 🥑 {'دهون' if get_lang()=='ar' else 'Fat'}: <b style="color:#FBBF24;">{fat_g}غ / g</b></div></div>""", unsafe_allow_html=True)
@@ -685,7 +580,7 @@ def render_nutrition():
         with cb: st.button("↩️ تراجع" if eaten_ else "✅ أكلتها", key=f"meal{idx}", on_click=toggle_meal, args=(idx,), **BTN)
     st.markdown(f"### {T('extra_food')}")
     f1,f2,f3=st.columns([3,2,1])
-    with f1: st.text_input("اسم الأكل / Food Name", key="food_name", placeholder="مثال: كبسة، شاورما... / e.g. Kabsa...")
+    with f1: st.text_input("اسم الأكل / Food Name", key="food_name", placeholder="مثال: كبسة، شاورما...")
     with f2: st.number_input("السعرات / Calories",0,3000,step=10,key="food_cal")
     with f3: st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True); st.button(T("add"), key="add_food", on_click=add_extra_food, **BTN)
     for i,x in enumerate(st.session_state.extra_food):
@@ -693,7 +588,6 @@ def render_nutrition():
         a,b=st.columns([4,1])
         with a: st.markdown(f"<div class='meal'><div>🍴 {esc(x.get('name',''))}</div><div class='meal-cal'>🔥 {x.get('cal',0)} سعرة / cal</div></div>", unsafe_allow_html=True)
         with b: st.button(T("delete"), key=f"delfood{i}", on_click=del_extra_food, args=(i,), **BTN)
-
 def render_habits():
     wg=cfg.get("water_goal",8); st.markdown(f"### {T('water')}"); w_now=st.session_state.water; glasses="🥤"*min(w_now,wg)+"▫️"*max(wg-w_now,0)+("💦"*(w_now-wg) if w_now>wg else "")
     st.markdown(f"<div class='glass'><div style='font-size:1.4rem;'>{glasses}</div><div><b>{w_now} / {wg}</b> {'كوب' if get_lang()=='ar' else 'cups'}</div>{bar(w_now/max(wg,1)*100,'#38BDF8')}</div>", unsafe_allow_html=True)
@@ -704,7 +598,6 @@ def render_habits():
     st.markdown(f"### {T('steps')}"); st.number_input("عدد خطواتك اليوم / Steps today",0,60000,step=500,key="steps_in",on_change=save_day); st.markdown(bar(st.session_state.steps_in/max(cfg.get("steps_goal",8000),1)*100,'#34D399'), unsafe_allow_html=True); st.caption(f"{'الهدف' if get_lang()=='ar' else 'Goal'}: {cfg.get('steps_goal',8000)} {'خطوة' if get_lang()=='ar' else 'steps'}")
     st.markdown(f"### {T('mood')}"); st.selectbox("كيف مزاجك اليوم؟ / How is your mood?",MOODS,key="mood_in",on_change=save_day); st.text_area("📝 ملاحظة اليوم / Today note",key="note_in",height=90,placeholder="كيف كان تمرينك؟ / How was your workout?...")
     if st.button(T("save_habits"), key="save_habits", **BTN): save_day(); st.success("تم الحفظ 💪 / Saved 💪")
-
 def render_progress():
     t_w,t_m,t_h=st.tabs(["⚖️ الوزن / Weight","📏 القياسات / Measurements","📅 السجل / History"]); weights=sorted(user.get("weights") or [],key=lambda x: x.get("date",""))
     with t_w:
@@ -736,7 +629,6 @@ def render_progress():
         d1,d2=st.columns(2)
         with d1: st.download_button("⬇️ تصدير السجل CSV / Export CSV",view_df.to_csv(index=False).encode("utf-8-sig"),file_name="yomak_history.csv",mime="text/csv",key="dl_csv",**BTN)
         with d2: safe={k:v for k,v in user.items() if k not in ("salt","hash")}; st.download_button("⬇️ نسخة احتياطية JSON / Backup JSON",json.dumps(safe,ensure_ascii=False,indent=2).encode("utf-8"),file_name="yomak_backup.json",mime="application/json",key="dl_json",**BTN)
-
 def _weight_on(date_iso):
     ws=sorted(user.get("weights") or [],key=lambda x: x.get("date","")); val=None
     for w in ws:
@@ -795,7 +687,6 @@ def render_reports():
         with c1: print_btn("future_"+label)
         with c2: st.download_button("⬇️ تحميل الخطة CSV / Download Plan CSV", pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig"), file_name=f"yomak_plan_{label}.csv", mime="text/csv", key="dl_report_future", **BTN)
     st.caption("💡 للطباعة: اضغط زر الطباعة، وبعدين من سفاري اختر مشاركة > طباعة / حفظ PDF")
-
 def render_ai():
     st.markdown(f"""<div class="yome-banner"><div class="yome-avatar">🤖</div><div><div style="font-size:1.3rem; font-weight:900;">{T('yome_title')}</div><div style="color:#CBD5E1;">{T('yome_sub')}</div></div></div>""", unsafe_allow_html=True)
     ctx={"user":user,"water":st.session_state.water,"sleep":live["sleep"],"steps":live["steps"],"done":len(st.session_state.done),"total":len(todays_plan),"cal":cal,"bmi":bmi,"ideal_min":ideal_min,"ideal_max":ideal_max,"streak":streak,"best":best_streak,"eaten":eaten,"day_type":day_type}
@@ -820,7 +711,6 @@ def render_ai():
         for item in st.session_state.yome_chat[:6]:
             st.markdown(f"<div class='chat-user'><b>👤 {'أنت' if get_lang()=='ar' else 'You'}:</b> {esc(item['q'])}</div>", unsafe_allow_html=True); st.markdown(f"<div class='chat-ai'><b>🤖 Yome AI:</b><br><br>{esc(item['a']).replace(chr(10),'<br>')}</div>", unsafe_allow_html=True)
         if st.button(T("clear_chat"), key="clr_chat", **BTN): st.session_state.yome_chat=[]; st.rerun()
-
 def render_achievements():
     nxt_txt=""; pct=100
     if next_level:
@@ -831,7 +721,6 @@ def render_achievements():
     for b in badges_list:
         cls="badge-unlocked" if b["unlocked"] else "badge-locked"; status=f"✅ {'مكتمل' if get_lang()=='ar' else 'Done'} (+{b['points']})" if b["unlocked"] else f"🔒 {b['progress']}"; cards+=f"""<div class="badge-card {cls}"><div style="font-size:2.2rem;">{b['icon']}</div><div style="font-weight:800;">{b['title']}</div><div style="color:#CBD5E1; font-size:0.82rem;">{b['desc']}</div><div style="color:#FBBF24; font-weight:800;">{status}</div></div>"""
     cards+="</div>"; st.markdown(cards, unsafe_allow_html=True)
-
 def render_settings():
     s_prof,s_sched,s_goals,s_custom,s_acc=st.tabs([T("profile"),T("schedule"),T("goals"),T("custom"),T("account")])
     with s_prof:
@@ -872,12 +761,12 @@ def render_settings():
             with x1: c_emoji=st.text_input("إيموجي / Emoji",value="💪")
             with x2: c_name=st.text_input("اسم التمرين / Workout Name")
             x3,x4=st.columns(2)
-            with x3: c_reps=```python
             with x3: c_reps=st.text_input("التكرار / Reps",value="3 × 12")
             with x4: c_muscle=st.text_input("العضلة / Muscle",value="عام / General")
             add_ok=st.form_submit_button("إضافة التمرين ➕ / Add Workout", **BTN)
         if add_ok:
             if c_name.strip(): user.setdefault("custom_ex",{}).setdefault(cday,[]).append([c_emoji.strip() or "💪",c_name.strip(),c_reps.strip() or "3 × 10",c_muscle.strip() or "عام"]); put_user(uname,user); st.success("تمت الإضافة ✅ / Added ✅"); st.rerun()
+            else: st.warning("اكتب اسم```python
             else: st.warning("اكتب اسم التمرين / Enter workout name")
         mine=(user.get("custom_ex") or {}).get(cday,[])
         if mine:
