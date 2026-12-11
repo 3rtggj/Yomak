@@ -760,7 +760,7 @@ CSS = """
   --radius:clamp(14px,3.5vw,24px);
   --ring:clamp(62px,19vw,100px);
   --tap:clamp(42px,11vw,50px);
-  --nav-h:calc(clamp(54px,14vw,66px) + env(safe-area-inset-bottom));
+  --nav-h:calc(64px + env(safe-area-inset-bottom));
 }
 *{font-family:'Cairo',sans-serif !important;-webkit-tap-highlight-color:transparent;}
 /* نحافظ على خط الأيقونات حق Streamlit (أسهم القوائم وغيرها) */
@@ -803,7 +803,7 @@ img,svg,iframe,video,canvas{max-width:100% !important;}
 .sec{margin:clamp(10px,3vw,18px) 0 8px;border-inline-start:4px solid var(--gold);padding-inline-start:10px;}
 .sec-t{font-size:var(--fs-lg);font-weight:900;color:#F8FAFC;line-height:1.5;}
 .muted{color:#94A3B8;font-size:var(--fs-sm);}
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(92px,26vw,150px)),1fr));gap:var(--gap);margin-bottom:var(--gap);}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(120px,30vw,150px)),1fr));gap:var(--gap);margin-bottom:var(--gap);}
 .stat-card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:clamp(10px,2.5vw,16px) 6px;text-align:center;min-width:0;}
 .stat-title{font-size:var(--fs-xs);color:#94A3B8;margin-bottom:2px;font-weight:600;}
 .stat-val{font-size:var(--fs-lg);font-weight:900;color:var(--gold);overflow-wrap:anywhere;}
@@ -898,22 +898,27 @@ input,textarea,[data-baseweb="select"]{max-width:100% !important;}
 .st-key-yk_lang{width:clamp(110px,32vw,150px) !important;margin-inline-start:auto;}
 .st-key-yk_lang .stButton>button{min-height:36px !important;background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.18) !important;font-size:var(--fs-xs) !important;}
 
-/* ---------- شريط التنقل السفلي الثابت (مثل التطبيقات) ---------- */
-.st-key-yk_nav{position:fixed !important;bottom:0;left:0;right:0;z-index:999;margin:0 auto !important;width:min(100%,760px) !important;
-  background:rgba(12,11,22,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid rgba(245,194,107,.25);
-  border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom)) !important;box-shadow:0 -10px 30px rgba(0,0,0,.45);box-sizing:border-box;}
+/* ---------- شريط التنقل العلوي الثابت ----------
+   ملاحظة: Streamlit Cloud يحط شعاره (التاج الأحمر) وصورة صاحب التطبيق تحت يمين الشاشة
+   من خارج التطبيق وما ينشال بالـ CSS، فخلّينا الشريط فوق عشان ما يتغطى. */
+.st-key-yk_nav{position:fixed !important;top:0;left:0;right:0;z-index:999;margin:0 auto !important;width:min(100%,760px) !important;
+  background:rgba(12,11,22,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(245,194,107,.25);
+  border-radius:0 0 20px 20px;padding:calc(4px + env(safe-area-inset-top)) 6px 5px !important;box-shadow:0 10px 30px rgba(0,0,0,.45);box-sizing:border-box;}
 .st-key-yk_nav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:2px !important;}
 .st-key-yk_nav [data-testid="stColumn"],.st-key-yk_nav [data-testid="column"]{flex:1 1 0 !important;min-width:0 !important;}
 .st-key-yk_nav .stButton>button{background:transparent !important;border:none !important;min-height:clamp(46px,12vw,56px) !important;padding:2px 0 !important;min-width:0 !important;border-radius:14px !important;
   white-space:pre-line !important;font-size:clamp(.5rem,.2rem + 1.25vw,.8rem) !important;line-height:1.25 !important;word-break:keep-all !important;overflow-wrap:normal !important;color:#94A3B8 !important;font-weight:700 !important;}
 .st-key-yk_nav .stButton>button p{font-size:clamp(.5rem,.2rem + 1.25vw,.8rem) !important;white-space:pre-line !important;word-break:keep-all !important;overflow-wrap:normal !important;overflow:hidden;text-overflow:clip;max-width:100%;letter-spacing:-.2px;}
-.st-key-yk_nav .stButton>button > div,.st-key-yk_nav .stButton>button span,.st-key-yk_nav [data-testid="stMarkdownContainer"]{max-width:100% !important;min-width:0 !important;overflow:hidden;}
+.st-key-yk_nav .stButton>button > div,.st-key-yk_nav .stButton>button span,.st-key-yk_nav [data-testid="stMarkdownContainer"]{max-width:100% !important;min-width:0 !important;overflow:hidden;padding:0 !important;margin:0 !important;}
 .st-key-yk_nav .stButton>button p::first-line{font-size:clamp(1.1rem,.85rem + 1.6vw,1.45rem) !important;line-height:1.5;}
-.st-key-yk_nav .stButton>button{padding-inline:0 !important;}
-.st-key-yk_nav .stButton>button > div{padding:0 !important;margin:0 !important;}
 .st-key-yk_nav .stButton>button[kind="primary"],.st-key-yk_nav [data-testid="stBaseButton-primary"]{background:linear-gradient(160deg,rgba(109,40,217,.55),rgba(219,39,119,.45)) !important;color:#fff !important;}
-
-@media (min-width:761px){.st-key-yk_nav{bottom:12px;border-radius:22px;border:1px solid rgba(245,194,107,.25);width:min(100% - 24px,736px) !important;}}
+.st-key-yk_nav .stButton>button[kind="primary"] p,.st-key-yk_nav [data-testid="stBaseButton-primary"] p{color:#fff !important;}
+/* مسافة فوق للشريط، ومسافة تحت عشان أزرار الحفظ ما يغطيها شعار Streamlit */
+body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-yk_nav) .block-container{padding-top:calc(clamp(54px,14vw,66px) + env(safe-area-inset-top) + 14px) !important;}
+@media (min-width:761px){.st-key-yk_nav{top:10px;border-radius:22px;border:1px solid rgba(245,194,107,.25);width:min(100% - 24px,736px) !important;}}
+/* إخفاء حاويات السكربتات المخفية (ارتفاع 0) عشان ما تترك فراغ */
+[data-testid="stElementContainer"]:has(iframe[height="0"]),[data-testid="stElementContainer"][height="0px"],.element-container:has(iframe[height="0"]),
+[data-testid="stElementContainer"]:has(> div > div > style:only-child),[data-testid="stLayoutWrapper"]:has(> .st-key-yk_nav){margin-top:-1rem !important;height:0 !important;min-height:0 !important;overflow:visible;}
 @media print{.stTabs [data-baseweb="tab-list"],header,footer,.stButton,button,div[role="radiogroup"],.st-key-yk_nav{display:none !important;}}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 </style>
@@ -1750,14 +1755,20 @@ if ss.get("page") not in NAV_MAP:
     ss["page"] = "home"
 page = ss["page"]
 
-# عنوان الصفحة الحالية
-_ic, _ar_t, _en_t, _fn = NAV_MAP[page]
-st.markdown(f"<div class='sec'><div class='sec-t'>{_ic} {L(_ar_t, _en_t)}</div></div>", unsafe_allow_html=True)
-_fn()
-
-# شريط التنقل السفلي (ثابت أسفل الشاشة)
+# شريط التنقل العلوي (ثابت أعلى الشاشة)
 with box("yk_nav"):
     nav_cols = st.columns(len(NAV))
     for col, (k, ic, ar_, en_, fn) in zip(nav_cols, NAV):
         with col:
             st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", on_click=go_page, args=(k,), type="primary" if page == k else "secondary", **BTN)
+
+# محاولة إخفاء شعارات Streamlit Cloud (تشتغل فقط إذا المتصفح سمح بالوصول للصفحة الأم)
+components.html("""<script>(function(){function h(){try{var d=window.top.document;
+d.querySelectorAll('[class*="viewerBadge"],[class*="profileContainer"],[class*="profilePreview"],a[href*="streamlit.io/cloud"],a[href*="share.streamlit.io/user"]')
+.forEach(function(e){e.style.setProperty('display','none','important');});}catch(e){}}h();setTimeout(h,1500);setTimeout(h,4000);})();</script>""", height=0)
+
+# عنوان الصفحة الحالية
+_ic, _ar_t, _en_t, _fn = NAV_MAP[page]
+st.markdown(f"<div class='sec'><div class='sec-t'>{_ic} {L(_ar_t, _en_t)}</div></div>", unsafe_allow_html=True)
+_fn()
+
