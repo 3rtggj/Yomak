@@ -1417,8 +1417,6 @@ def render_progress():
     with t_m:
         m1, m2 = st.columns(2)
         with m1:
-           كمل من وين وقف — هذا باقي الكود، الصقه بعد اللي وصل لك، لا تعيد اللي قبل:
-
 ```python
         with m1:
             m_waist = st.number_input(L("الخصر (سم)", "Waist (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_waist")
