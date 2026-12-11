@@ -1418,7 +1418,7 @@ def render_progress():
         m1, m2 = st.columns(2)
         with m1:
 ```python
-        with m1:
+            m_waist = ...
             m_waist = st.number_input(L("الخصر (سم)", "Waist (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_waist")
             m_chest = st.number_input(L("الصدر (سم)", "Chest (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_chest")
         with m2:
