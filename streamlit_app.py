@@ -153,18 +153,30 @@ WORKOUTS = WORKOUTS_BASE
 RECOVERY = WORKOUTS_BASE["الجمعة"]; PLAN_NAMES = [d for d in DAY_ORDER if d != "الجمعة"]
 PLAN_LABEL = {"السبت": "رجلين وصدر", "الأحد": "ظهر وقبضة", "الاثنين": "حرق وكارديو", "الثلاثاء": "جسم كامل خفيف", "الأربعاء": "ظهر وتراي", "الخميس": "حرق شديد"}
 AUTO_PLAN = {d: d for d in PLAN_NAMES}; AUTO_PLAN["الجمعة"] = "الخميس"
-EX_VISUAL = {
-    "القرفصاء": ("🦵", "انزل ببطء 3 ثواني"), "قرفصاء قفز": ("🔥", "اقفز فوق"), "قرفصاء + قفز": ("🔥", "قرفصاء + قفز"),
-    "ضغط": ("💪", "جسمك خط واحد"), "ضغط على الركبتين": ("💪", "على ركبك أسهل"), "ضغط كامل": ("💪", "صدرك قريب من الأرض"), "ضغط ماسي": ("💎", "يدينك على شكل معين"), "ضغط بطيء جداً": ("💪", "انزل 4 ثواني"),
-    "بلانك": ("⏱️", "بطنك مشدود"), "بلانك جانبي": ("⏱️", "على جنب واحد"), "بلانك لمس كتف": ("⏱️", "المس كتفك"), "بلانك متحرك": ("⏱️", "تحرك يمين يسار"),
-    "الجسر": ("🍑", "ارفع مؤخرتك"), "جسر برجل واحدة": ("🍑", "رجل واحدة مرفوعة"), "جسر + ثبات": ("🍑", "ثبت 3 ثواني"),
-    "رفع الركبة": ("🏃", "ركبتك لمستوى الخصر"), "رفع ركبة عالي": ("🏃", "أعلى وأسرع"), "جري بالمكان": ("🏃", "اجري بمكانك"), "جري بالمكان سريع": ("🏃", "أسرع ما تقدر"),
-    "اندفاع أمامي": ("🚶", "خطوة كبيرة قدام"), "اندفاع خلفي": ("🚶", "خطوة للخلف"),
-    "طائر وكلب": ("🐶", "يد ورجل عكس بعض"), "تعلق بالبار": ("🙌", "علق 20 ثانية"),
-    "بيربي": ("⚡", "انزل - ضغط - اقفز"), "بيربي إضافي": ("⚡", "كمل لا توقف"), "سوبرمان": ("🦸", "ارفع يدينك ورجولك"),
-    "تمدد": ("🧘", "مدد 30 ثانية"), "تمدد كامل": ("🧘", "مدد كل جسمك"),
-    "يوغا خفيفة": ("🧘", "تنفس عميق"), "مشي خفيف": ("🚶", "امش على راحتك"), "تنفس عميق": ("😮‍💨", "شهيق 4 - زفير 6"),
-    "قفز نجمة": ("⭐", "اقفز وافتح يدينك ورجولك"), "قرفصاء بطيء": ("🦵", "انزل 4 ثواني واطلع"),
+# صور GIF ثابتة - تتحرك وتعلمك التمرين
+EX_IMAGES = {
+    "بش أب": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Push_up_ani.gif",
+    "ضغط": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Push_up_ani.gif",
+    "ضغط على الركبتين": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Push_up_ani.gif",
+    "ضغط كامل": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Push_up_ani.gif",
+    "ضغط ماسي": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Push_up_ani.gif",
+    "بلانك": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Plank.gif",
+    "بلانك جانبي": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Plank.gif",
+    "بلانك لمس كتف": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Plank.gif",
+    "بلانك متحرك": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Plank.gif",
+    "قرفصاء": "https://upload.wikimedia.org/wikipedia/commons/8/82/Squat_animated.gif",
+    "قرفصاء قفز": "https://upload.wikimedia.org/wikipedia/commons/8/82/Squat_animated.gif",
+    "قرفصاء + قفز": "https://upload.wikimedia.org/wikipedia/commons/8/82/Squat_animated.gif",
+    "اندفاع أمامي": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Lunge.gif",
+    "اندفاع خلفي": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Lunge.gif",
+    "بيربي": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Burpee.gif",
+    "بيربي إضافي": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Burpee.gif",
+    "الجسر": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Bridge_-_butt_lift.gif",
+    "جسر برجل واحدة": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Bridge_-_butt_lift.gif",
+    "جسر + ثبات": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Bridge_-_butt_lift.gif",
+    "بطن": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Crunch.gif",
+    "جري بالمكان": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Running_in_place.gif",
+    "قفز نجمة": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Jumping_jack.gif",
 }
 def ex_visual(n): return EX_VISUAL.get(n, ("💪", "سو التمرين ببطء"))
 def ex_tip(n):
@@ -555,12 +567,19 @@ def render_workouts():
     st.markdown(f"<div class='glass'><div class='section-title'>🏋️ {view} {badge}{src_txt}</div><div class='muted'>🎯 تمارين مخصصة لهدفك: <b>{esc(goal)}</b> — {esc(GOAL_MODS.get(goal, {}).get('reps_note',''))}</div></div>", unsafe_allow_html=True)
     if is_today: st.markdown(bar(len(st.session_state.done)/max(len(plan),1)*100), unsafe_allow_html=True); st.caption(f"{'أنجزت' if get_lang()=='ar' else 'Done'} {len(st.session_state.done)} {'من' if get_lang()=='ar' else 'of'} {len(plan)}")
     for i,(emoji,ex,reps,muscle) in enumerate(plan):
-        big, hint = ex_visual(ex)
-        st.markdown(f"<div class='ex-card'><div style='font-weight:900; font-size:1.1rem;'>{emoji} {esc(ex)} — ({esc(reps)}) [{esc(muscle)}]</div><div class='ex-visual'><div class='big'>{big}</div><div class='hint'>{esc(hint)} • {esc(reps)}</div></div><div class='muted' style='margin:6px 0;'>💡 {'كيف تسويه' if get_lang()=='ar' else 'How to do it'}: {esc(ex_tip(ex))}</div>", unsafe_allow_html=True)
-        st.markdown("</div>", unsafe_allow_html=True)
+        st.markdown(f"### {emoji} {ex} — ({reps}) [{muscle}]")
+        img_url = EX_IMAGES.get(ex, "")
+        if img_url:
+            try:
+                st.image(img_url, caption=f"كيف تسوي: {ex}")
+            except Exception:
+                pass
+        st.caption(f"💡 {ex_tip(ex)}")
         if is_today:
-            d_=i in st.session_state.done; st.button(f"{'✅ تم' if d_ else '⬜ سوّيته'} — {ex}" if get_lang()=="ar" else f"{'✅ Done' if d_ else '⬜ Do it'} — {ex}", key=f"w{i}", on_click=toggle_ex, args=(i,), **BTN)
-        else: st.markdown(f"<div class='meal'><div>{emoji} <b>{esc(ex)}</b></div><div class='meal-cal'>{esc(reps)} • {esc(muscle)}</div></div>", unsafe_allow_html=True)
+            d_ = i in st.session_state.done
+            st.button(f"{'✅ تم' if d_ else '⬜ سوّيته'} — {ex}", key=f"w{i}", on_click=toggle_ex, args=(i,), **BTN)
+        else:
+            st.markdown(f"<div class='meal'><div>{emoji} <b>{esc(ex)}</b></div><div class='meal-cal'>{esc(reps)} • {esc(muscle)}</div></div>", unsafe_allow_html=True)
     if is_today:
         a,b=st.columns(2)
         with a: st.button(T("all_done"), key="all_done", on_click=mark_all, args=(len(plan),), **BTN)
