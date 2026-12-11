@@ -766,7 +766,6 @@ def render_settings():
             add_ok=st.form_submit_button("إضافة التمرين ➕ / Add Workout", **BTN)
         if add_ok:
             if c_name.strip(): user.setdefault("custom_ex",{}).setdefault(cday,[]).append([c_emoji.strip() or "💪",c_name.strip(),c_reps.strip() or "3 × 10",c_muscle.strip() or "عام"]); put_user(uname,user); st.success("تمت الإضافة ✅ / Added ✅"); st.rerun()
-            else: st.warning("اكتب اسم```python
             else: st.warning("اكتب اسم التمرين / Enter workout name")
         mine=(user.get("custom_ex") or {}).get(cday,[])
         if mine:
