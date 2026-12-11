@@ -3,6 +3,7 @@
 # - حفظ دائم للحسابات (Supabase) حتى بعد Reboot
 # - تسجيل دخول تلقائي (تذكّرني) + نسخة احتياطية / استعادة
 # - واجهة فاخرة مرتبة: صفحات منفصلة + تبويبات داخلية
+# - نسخة جوال فقط - تم إصلاح قائمة التنقل
 # =====================================================================
 import streamlit as st
 import streamlit.components.v1 as components
@@ -17,7 +18,6 @@ try:
 except Exception:
     TZ = None
 
-
 def _secret(name):
     v = os.environ.get(name)
     if v:
@@ -27,14 +27,12 @@ def _secret(name):
     except Exception:
         return None
 
-
 ICON_URL = _secret("ICON_URL")
 st.set_page_config(page_title="YOMAK", page_icon=ICON_URL or "💜", layout="centered", initial_sidebar_state="collapsed")
 if ICON_URL:
     components.html(
         "<script>(function(){var d=window.parent.document;d.querySelectorAll(\"link[rel='apple-touch-icon']\").forEach(function(x){x.remove()});"
         "var a=d.createElement('link');a.rel='apple-touch-icon';a.href='" + ICON_URL + "';d.head.appendChild(a);})();</script>", height=0)
-
 
 def _fw(fn):
     try:
@@ -44,9 +42,7 @@ def _fw(fn):
         pass
     return {"use_container_width": True}
 
-
 BTN = _fw(st.button)
-
 
 def show_df(df):
     try:
@@ -54,13 +50,11 @@ def show_df(df):
     except Exception:
         st.dataframe(df, hide_index=True, use_container_width=True)
 
-
 def show_chart(c):
     try:
         st.altair_chart(c, width="stretch")
     except Exception:
         st.altair_chart(c, use_container_width=True)
-
 
 def card():
     try:
@@ -68,14 +62,11 @@ def card():
     except TypeError:
         return st.container()
 
-
 def esc(x):
     return html.escape(str(x))
 
-
 def norm_user(u):
     return str(u or "").strip().lower()
-
 
 # ---------------------------------------------------------------------
 # اللغة
@@ -83,10 +74,8 @@ def norm_user(u):
 def get_lang():
     return st.session_state.get("lang", "ar") if st.session_state.get("lang") in ("ar", "en") else "ar"
 
-
 def L(ar, en):
     return ar if get_lang() == "ar" else en
-
 
 # ---------------------------------------------------------------------
 # التخزين الدائم: Supabase (أساسي) + ملف محلي (احتياطي)
@@ -99,20 +88,16 @@ SQL_SETUP = """create table if not exists public.users (
 );
 alter table public.users disable row level security;"""
 
-
 def use_db():
     return bool(_secret("SUPABASE_URL") and _secret("SUPABASE_KEY"))
-
 
 @st.cache_resource
 def _client():
     from supabase import create_client
     return create_client(_secret("SUPABASE_URL"), _secret("SUPABASE_KEY"))
 
-
 def _err(e):
     st.session_state["db_err"] = f"{type(e).__name__}: {str(e)[:180]}"
-
 
 def db():
     if not use_db():
@@ -122,7 +107,6 @@ def db():
     except Exception as e:
         _err(e)
         return None
-
 
 def db_health():
     c = db()
@@ -134,7 +118,6 @@ def db_health():
     except Exception as e:
         return False, f"{type(e).__name__}: {str(e)[:180]}"
 
-
 def _load_local():
     if os.path.exists(USERS_FILE):
         try:
@@ -145,14 +128,12 @@ def _load_local():
             return {}
     return {}
 
-
 def _save_local(users):
     try:
         with open(USERS_FILE, "w", encoding="utf-8") as f:
             json.dump(users, f, ensure_ascii=False)
     except Exception:
         pass
-
 
 def _db_put(username, data):
     c = db()
@@ -166,7 +147,6 @@ def _db_put(username, data):
         _err(e)
         st.session_state["save_fail"] = True
         return False
-
 
 def get_user(username):
     username = norm_user(username)
@@ -190,10 +170,9 @@ def get_user(username):
     for k, v in _load_local().items():
         if norm_user(k) == username:
             if ok:
-                _db_put(username, v)  # ترحيل حساب قديم للسحابة
+                _db_put(username, v)
             return v
     return None
-
 
 def put_user(username, data):
     username = norm_user(username)
@@ -206,7 +185,6 @@ def put_user(username, data):
     users[username] = data
     _save_local(users)
     _db_put(username, data)
-
 
 def delete_user(username):
     username = norm_user(username)
@@ -222,7 +200,6 @@ def delete_user(username):
         except Exception as e:
             _err(e)
 
-
 # ---------------------------------------------------------------------
 # كلمة السر + رمز "تذكّرني"
 # ---------------------------------------------------------------------
@@ -230,7 +207,6 @@ def hash_pw(password, salt=None):
     salt = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 200_000).hex()
     return salt, digest
-
 
 def check_pw(password, user):
     try:
@@ -241,17 +217,14 @@ def check_pw(password, user):
     except Exception:
         return False
 
-
 def _sig(msg, h):
     key = str(_secret("APP_SECRET") or _secret("SUPABASE_KEY") or "yomak-local").encode()
     return hmac.new(key, f"{msg}|{h[:12]}".encode(), hashlib.sha256).hexdigest()[:32]
-
 
 def make_token(uname, udata, days=30):
     exp = int((datetime.utcnow() + timedelta(days=days)).timestamp())
     msg = f"{uname}|{exp}"
     return base64.urlsafe_b64encode(f"{msg}|{_sig(msg, udata.get('hash', ''))}".encode()).decode()
-
 
 def verify_token(tok):
     try:
@@ -267,7 +240,6 @@ def verify_token(tok):
         pass
     return None
 
-
 def set_qp(tok):
     try:
         if tok:
@@ -276,7 +248,6 @@ def set_qp(tok):
             st.query_params.clear()
     except Exception:
         pass
-
 
 # ---------------------------------------------------------------------
 # الوقت
@@ -291,19 +262,15 @@ TODAY_DATE = now.date()
 TODAY_ISO = str(TODAY_DATE)
 DAY_AR = DAYS[now.strftime("%A")]
 
-
 def dn(d_ar):
     return d_ar if get_lang() == "ar" else DAY_EN.get(d_ar, d_ar)
-
 
 def day_ar_of(d):
     return DAYS[d.strftime("%A")]
 
-
 def fmt_date(d):
     m = MONTHS_AR[d.month] if get_lang() == "ar" else MONTHS_EN[d.month]
     return f"{d.day} {m} {d.year}"
-
 
 # ---------------------------------------------------------------------
 # الثوابت
@@ -320,10 +287,8 @@ DEFAULT_SETTINGS = {"water_goal": 8, "sleep_goal": 8, "steps_goal": 8000, "targe
 DEFAULT_SCHEDULE = {d: "workout" for d in DAY_ORDER}
 DEFAULT_SCHEDULE["الجمعة"] = "rest"
 
-
 def gl(g):
     return g if get_lang() == "ar" else GOAL_EN.get(g, g)
-
 
 WORKOUTS_BASE = {
     "السبت": [("🦵", "القرفصاء", "3 × 12", "رجلين"), ("💪", "ضغط على الركبتين", "3 × 10", "صدر"), ("⏱️", "بلانك", "3 × 20 ث", "بطن"), ("🍑", "الجسر", "3 × 12", "مؤخرة"), ("🏃", "رفع الركبة", "3 × 20 ث", "لياقة")],
@@ -373,23 +338,18 @@ TIPS = {"القرفصاء": ("رجولك بعرض الكتف، انزل ببطء
         "مشي خفيف": ("امش على راحتك 15 دقيقة، هذا للاستشفاء.", "Easy 15-minute walk for recovery."),
         "تنفس عميق": ("خذ نفس 4 ثواني، احبسه 4، وطلعه 6 ثواني.", "Inhale 4s, hold 4s, exhale 6s.")}
 
-
 def tr_ex(n):
     return n if get_lang() == "ar" else EX_EN.get(n, n)
-
 
 def tr_m(m):
     return m if get_lang() == "ar" else MUSCLE_EN.get(m, m)
 
-
 def tr_reps(r):
     return r if get_lang() == "ar" else r.replace(" ث", "s").replace("دقائق", "min").replace("دقيقة", "min")
-
 
 def ex_tip(n):
     t = TIPS.get(n)
     return L(*t) if t else L("سوّ التمرين ببطء وركّز على العضلة.", "Move slowly and focus on the muscle.")
-
 
 def get_workouts_for_goal(day, goal):
     base = list(WORKOUTS_BASE.get(day, WORKOUTS_BASE["السبت"]))
@@ -400,7 +360,6 @@ def get_workouts_for_goal(day, goal):
         base = [x for x in base if "حرق" not in x[3] and "لياقة" not in x[3]]
     return base + mod.get("extra", [])
 
-
 RECOVERY = WORKOUTS_BASE["الجمعة"]
 PLAN_NAMES = [d for d in DAY_ORDER if d != "الجمعة"]
 PLAN_LABEL = {"السبت": ("رجلين وصدر", "Legs & Chest"), "الأحد": ("ظهر وقبضة", "Back & Grip"), "الاثنين": ("حرق وكارديو", "Burn & Cardio"),
@@ -408,7 +367,6 @@ PLAN_LABEL = {"السبت": ("رجلين وصدر", "Legs & Chest"), "الأحد
 AUTO_PLAN = {d: d for d in PLAN_NAMES}
 AUTO_PLAN["الجمعة"] = "الخميس"
 
-# (عنوان ar, وصف ar, سعرات, عنوان en, وصف en)
 MEALS = {
     "زيادة وزن 💪": [("🌅 فطور", "بيض 3 + خبز + حليب + موز", "550 سعرة", "🌅 Breakfast", "3 eggs + bread + milk + banana"), ("🍌 سناك", "مكسرات + زبادي + عسل", "300 سعرة", "🍌 Snack", "Nuts + yogurt + honey"),
                      ("🍗 غداء", "رز + دجاج 200غ + سلطة", "750 سعرة", "🍗 Lunch", "Rice + 200g chicken + salad"), ("🥣 سناك", "شوفان + حليب + تمر", "350 سعرة", "🥣 Snack", "Oats + milk + dates"),
@@ -427,16 +385,13 @@ ALT_MEALS = {0: ("🍳 بديل فطور", "شكشوكة 3 بيضات + خبز �
              2: ("🍗 بديل غداء", "شيش طاووق + بطاطس فرن + تبولة", "580 سعرة", "🍗 Alt Lunch", "Shish tawook + baked potato + tabbouleh"),
              4: ("🥗 بديل عشاء", "جبن حلوم مشوي + خضار + توست أسمر", "360 سعرة", "🥗 Alt Dinner", "Grilled halloumi + veggies + brown toast")}
 
-
 def meal_txt(m):
     return (m[0], m[1], m[2]) if get_lang() == "ar" else (m[3], m[4], m[2].replace("سعرة", "kcal"))
-
 
 def get_meals(goal, alt):
     if goal not in MEALS:
         goal = "ثبات ⚖️"
     return [ALT_MEALS[i] if (alt and i in ALT_MEALS) else m for i, m in enumerate(MEALS[goal])]
-
 
 # ---------------------------------------------------------------------
 # حسابات
@@ -445,13 +400,11 @@ def calc_ideal(h):
     m = h / 100
     return round(m * m * 18.5, 1), round(m * m * 24.9, 1)
 
-
 def calc_bmi(w, h):
     try:
         return round(float(w) / ((float(h) / 100) ** 2), 1)
     except Exception:
         return 0
-
 
 def bmi_label(b):
     if b < 18.5:
@@ -461,7 +414,6 @@ def bmi_label(b):
     if b < 30:
         return L("زيادة وزن", "Overweight")
     return L("سمنة", "Obese")
-
 
 def calc_cal(u):
     try:
@@ -480,11 +432,9 @@ def calc_cal(u):
     except Exception:
         return 1800
 
-
 def parse_cal(s):
     m = re.search(r"\d+", str(s))
     return int(m.group()) if m else 0
-
 
 def days_to_target(current_w, target_w, goal, weights_list=None):
     if not target_w or target_w <= 0:
@@ -515,7 +465,6 @@ def days_to_target(current_w, target_w, goal, weights_list=None):
         msg = L(f"باقي لك تزيد {kg} كجم • بمعدل {weekly} كجم بالأسبوع • بتوصل {target_w} كجم بعد {days} يوم تقريباً • بتاريخ {tdate} 💪",
                 f"{kg} kg to gain • {weekly} kg/week • reach {target_w} kg in ~{days} days • by {tdate} 💪")
     return {"left": kg, "days": days, "done": False, "msg": msg}
-
 
 def ensure_user(u):
     if not isinstance(u, dict):
@@ -549,7 +498,6 @@ def ensure_user(u):
             u["daily"][dk] = {}
     return u
 
-
 def plan_for(u, day_ar):
     try:
         if (u.get("schedule") or {}).get(day_ar, "workout") == "rest":
@@ -563,7 +511,6 @@ def plan_for(u, day_ar):
         return base + extras
     except Exception:
         return list(RECOVERY)
-
 
 def day_score(u, rec, day_ar):
     if not rec or not isinstance(rec, dict):
@@ -583,7 +530,6 @@ def day_score(u, rec, day_ar):
     except Exception:
         return 0
 
-
 def history_rows(u, n):
     rows = []
     for i in range(n - 1, -1, -1):
@@ -592,7 +538,6 @@ def history_rows(u, n):
         rows.append({"date": str(d), "day": dn(day_ar_of(d)), "score": day_score(u, rec, day_ar_of(d)), "water": rec.get("water", 0) or 0,
                      "ex": len(rec.get("done", []) or []), "steps": rec.get("steps", 0) or 0, "sleep": rec.get("sleep", 0) or 0})
     return rows
-
 
 def calc_streaks(u):
     flags = []
@@ -613,9 +558,7 @@ def calc_streaks(u):
         i -= 1
     return cur, best
 
-
 LEVELS = [(0, "مبتدئ طموح 🌟", "Rising Star 🌟"), (200, "مثابر ⚡", "Persistent ⚡"), (500, "بطل محترف 🔥", "Pro Champion 🔥"), (900, "أسطورة 👑", "Legend 👑")]
-
 
 def evaluate_achievements(u, live_, streak_, eaten_all, target_reached_):
     try:
@@ -654,9 +597,8 @@ def evaluate_achievements(u, live_, streak_, eaten_all, target_reached_):
     except Exception:
         return [], 0, L(LEVELS[0][1], LEVELS[0][2]), None
 
-
 # ---------------------------------------------------------------------
-# Yome AI (قواعد محلية + Claude اختياري عبر ANTHROPIC_API_KEY)
+# Yome AI
 # ---------------------------------------------------------------------
 def nz(s):
     s = str(s).lower()
@@ -664,10 +606,8 @@ def nz(s):
         s = s.replace(a, b)
     return s
 
-
 def has(q, words):
     return any(nz(w) in q for w in words)
-
 
 def llm_answer(prompt, c):
     key = _secret("ANTHROPIC_API_KEY")
@@ -685,7 +625,6 @@ def llm_answer(prompt, c):
         return "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text").strip() or None
     except Exception:
         return None
-
 
 def ask_yome_ai(prompt, c):
     ai = llm_answer(prompt, c)
@@ -755,7 +694,6 @@ def ask_yome_ai(prompt, c):
     return L(f"فهمت عليك يا {name_} ✨\n\nوزنك {w} كجم، هدفك {gl(goal_)}، سعراتك {cal_}\n• ماء {c['water']}/{cfg_.get('water_goal', 8)}\n• تمارين {DAY_AR} ({c['done']}/{c['total']})\n\nجرب: (قيم حالتي) (جدولي) (ابي انحف) (وش اكل اليوم) (كم باقي لي) (حفزني){ftxt}",
              f"Got it {name_} ✨\n\nWeight {w} kg, goal {gl(goal_)}, calories {cal_}\n• Water {c['water']}/{cfg_.get('water_goal', 8)}\n• Workouts ({c['done']}/{c['total']})\n\nTry: (evaluate me) (my schedule) (lose weight) (what to eat) (how long left) (motivate me){ftxt}")
 
-
 # ---------------------------------------------------------------------
 # مكوّنات واجهة
 # ---------------------------------------------------------------------
@@ -763,25 +701,20 @@ def bar(pct, color="linear-gradient(90deg,#8B5CF6,#EC4899)"):
     pct = max(0, min(100, int(pct or 0)))
     return f"<div class='bar-wrap'><div class='bar-fill' style='width:{pct}%;background:{color};'></div></div>"
 
-
 def ring(pct, label, sub="", color="#F5C26B"):
     pct = max(0, min(100, int(pct or 0)))
     return (f"<div class='ring-box'><div class='ring' style='background:conic-gradient({color} {pct * 3.6}deg,rgba(255,255,255,.09) 0deg);'>"
             f"<div class='ring-in'>{pct}%</div></div><div class='ring-l'>{label}</div><div class='muted'>{sub}</div></div>")
 
-
 def stat(title, val):
     return f"<div class='stat-card'><div class='stat-title'>{title}</div><div class='stat-val'>{val}</div></div>"
-
 
 def section(title, sub=""):
     st.markdown(f"<div class='sec'><div class='sec-t'>{title}</div>{f'<div class=muted>{sub}</div>' if sub else ''}</div>", unsafe_allow_html=True)
 
-
 def style_chart(c):
     return (c.configure(background="transparent").configure_axis(labelColor="#CBD5E1", titleColor="#CBD5E1", gridColor="rgba(255,255,255,0.08)", domainColor="rgba(255,255,255,0.2)")
             .configure_legend(labelColor="#CBD5E1", titleColor="#CBD5E1").configure_view(strokeWidth=0))
-
 
 def heatmap_html(u, weeks=12):
     n = weeks * 7
@@ -794,12 +727,10 @@ def heatmap_html(u, weeks=12):
         cells += f"<div class='hm hm{lvl}' title='{d} • {s}%'></div>"
     return f"<div class='heat'>{cells}</div>"
 
-
 def print_btn(key):
     if st.button(L("🖨️ طباعة", "🖨️ Print"), key=f"print_{key}", **BTN):
         components.html("<script>window.parent.print()</script>", height=0)
         st.info(L("من الايفون: مشاركة > طباعة / حفظ PDF", "On iPhone: Share > Print / Save PDF"))
-
 
 CSS = """
 <style>
@@ -807,7 +738,7 @@ CSS = """
 *{font-family:'Cairo',sans-serif !important;}
 .stApp,.main,[data-testid="stAppViewContainer"]{direction:__DIR__;text-align:__ALIGN__;background:radial-gradient(circle at 85% 0%,#2A1B4D 0%,#0E0D18 45%,#07070C 100%);color:#F8FAFC;}
 #MainMenu,footer,header{visibility:hidden;}
-.block-container{padding-top:1rem !important;padding-bottom:3rem !important;max-width:1080px !important;}
+.block-container{padding-top:1rem !important;padding-bottom:3rem !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important;}
 h1,h2,h3,h4,.stMarkdown p,.stMarkdown li,[data-testid="stWidgetLabel"] p,[data-testid="stCaptionContainer"]{color:#F1F5F9 !important;}
 .hero{background:linear-gradient(135deg,#4F46E5 0%,#9333EA 50%,#EC4899 100%);padding:34px 20px;border-radius:30px;text-align:center;color:#fff;margin-bottom:18px;border:1px solid rgba(255,255,255,.25);box-shadow:0 20px 60px rgba(147,51,234,.35);}
 .hero h1{font-size:3.2rem !important;font-weight:900 !important;margin:0 !important;letter-spacing:4px;color:#fff !important;}
@@ -863,11 +794,8 @@ h1,h2,h3,h4,.stMarkdown p,.stMarkdown li,[data-testid="stWidgetLabel"] p,[data-t
 .hm1{background:rgba(139,92,246,.35);}.hm2{background:rgba(139,92,246,.65);}.hm3{background:#A855F7;}.hm4{background:#F5C26B;}
 .warn{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);border-radius:16px;padding:10px 16px;margin-bottom:10px;font-size:.9rem;}
 .okb{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4);border-radius:16px;padding:10px 16px;margin-bottom:10px;font-size:.9rem;}
-div[role="radiogroup"]{gap:8px !important;flex-wrap:nowrap;overflow-x:auto;padding:6px 4px 10px;}
-div[role="radiogroup"] > label{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:50px;padding:7px 16px !important;white-space:nowrap;cursor:pointer;}
-div[role="radiogroup"] > label > div:first-child{display:none !important;}
-div[role="radiogroup"] > label:has(input:checked){background:linear-gradient(90deg,#6D28D9,#DB2777);border-color:#F5C26B;box-shadow:0 4px 18px rgba(219,39,119,.35);}
-div[role="radiogroup"] > label p{font-weight:800 !important;font-size:.92rem;}
+/* اخفي radio القديم نهائيا - ما عاد نستخدمه */
+div[role="radiogroup"]{display:none !important;}
 [data-testid="stVerticalBlockBorderWrapper"]{background:rgba(255,255,255,.04);border-radius:22px !important;border-color:rgba(255,255,255,.1) !important;}
 .stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{width:100% !important;background:linear-gradient(90deg,#6D28D9,#DB2777) !important;color:#fff !important;border:none !important;border-radius:16px !important;padding:8px 16px !important;font-weight:800 !important;min-height:44px !important;}
 .stButton>button:hover{filter:brightness(1.12);transform:translateY(-1px);}
@@ -879,254 +807,44 @@ div[role="radiogroup"] > label p{font-weight:800 !important;font-size:.92rem;}
 .stTextInput input,.stNumberInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"],.stMultiSelect div[data-baseweb="select"]{background-color:rgba(255,255,255,.07) !important;color:#fff !important;border-radius:14px !important;border:1px solid rgba(255,255,255,.15) !important;}
 @media print{.stTabs [data-baseweb="tab-list"],header,footer,.stButton,button,div[role="radiogroup"]{display:none !important;}}
 
-/* ---------- تحسينات الجوال والتابلت ---------- */
-html, body, [data-testid="stAppViewContainer"]{
-    width:100% !important;
-    max-width:100% !important;
-    overflow-x:hidden !important;
-}
-[data-testid="stMain"], [data-testid="stMainBlockContainer"],
-.block-container{
-    width:100% !important;
-    max-width:1080px !important;
-    box-sizing:border-box !important;
-}
-img, svg, video, iframe{max-width:100% !important;}
-.stMarkdown, [data-testid="stWidgetLabel"]{min-width:0 !important;}
-.stTabs [data-baseweb="tab-list"]{
-    overflow-x:auto !important;
-    overflow-y:hidden !important;
-    flex-wrap:nowrap !important;
-    scrollbar-width:thin;
-    -webkit-overflow-scrolling:touch;
-}
-.stTabs [data-baseweb="tab"]{flex:0 0 auto !important;}
-div[role="radiogroup"]{
-    display:flex !important;
-    flex-wrap:nowrap !important;
-    width:100% !important;
-    max-width:100% !important;
-    overflow-x:auto !important;
-    overflow-y:hidden !important;
-    -webkit-overflow-scrolling:touch;
-    scrollbar-width:thin;
-}
-div[role="radiogroup"] > label{
-    flex:0 0 auto !important;
-    min-width:max-content !important;
-    white-space:nowrap !important;
-}
-div[role="radiogroup"] > label p,
-div[role="radiogroup"] > label span{
-    white-space:nowrap !important;
-    word-break:keep-all !important;
-    overflow-wrap:normal !important;
-}
-.stButton>button, .stDownloadButton>button,
-[data-testid="stFormSubmitButton"]>button{
-    min-height:48px !important;
-    white-space:normal !important;
-    overflow-wrap:anywhere !important;
-}
-.stTextInput input, .stNumberInput input, .stTextArea textarea,
-.stSelectbox, .stMultiSelect, [data-baseweb="select"]{
-    max-width:100% !important;
-}
-@media (max-width: 900px){
-    .block-container{
-        padding-left:1rem !important;
-        padding-right:1rem !important;
-    }
-    .lux-header{padding:14px !important;}
-}
-@media (max-width: 640px){
-    .block-container{
-        padding-top:.65rem !important;
-        padding-bottom:2rem !important;
-        padding-left:.65rem !important;
-        padding-right:.65rem !important;
-    }
-    .hero{
-        padding:24px 14px !important;
-        border-radius:22px !important;
-    }
-    .hero h1{font-size:2.15rem !important;letter-spacing:2px !important;}
-    .lux-header{
-        display:flex !important;
-        flex-direction:column !important;
-        align-items:stretch !important;
-        gap:9px !important;
-        border-radius:18px !important;
-    }
-    .lux-header > div{width:100% !important;}
-    .brand-logo{font-size:1.35rem !important;}
-    .pill{font-size:.74rem !important;padding:4px 9px !important;margin:2px !important;}
-    /* اجعل أعمدة Streamlit عمودية حتى لا تنضغط الحقول والأزرار */
-    [data-testid="stHorizontalBlock"]{
-        flex-wrap:wrap !important;
-        gap:.65rem !important;
-    }
-    [data-testid="stHorizontalBlock"] > [data-testid="column"]{
-        flex:1 1 100% !important;
-        width:100% !important;
-        min-width:100% !important;
-        max-width:100% !important;
-    }
-    /* شريط التنقل يبقى أفقيًا وقابلًا للسحب بدل تكسير الكلمات */
-    [class*="st-key-page"] div[role="radiogroup"]{
-        flex-wrap:nowrap !important;
-        padding:8px 2px 12px !important;
-        gap:7px !important;
-    }
-    [class*="st-key-page"] div[role="radiogroup"] > label{
-        min-width:max-content !important;
-        padding:9px 13px !important;
-        border-radius:14px !important;
-    }
-    .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;}
-    .stat-card{padding:11px 7px !important;min-width:0 !important;}
-    .stat-title{font-size:.72rem !important;}
-    .stat-val{font-size:1.08rem !important;overflow-wrap:anywhere;}
-    .rings{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;}
-    .ring-box{padding:13px 5px !important;min-width:0 !important;}
-    .ring{width:82px !important;height:82px !important;}
-    .ring-in{width:62px !important;height:62px !important;font-size:.95rem !important;}
-    .ring-l{font-size:.82rem !important;}
-    .chip{font-size:.66rem !important;padding:7px 1px !important;}
-    .week-strip{
-        grid-template-columns:repeat(7,minmax(58px,1fr)) !important;
-        overflow-x:auto !important;
-        padding-bottom:6px !important;
-    }
-    .glass{padding:14px !important;border-radius:18px !important;}
-    .ex-card{padding:13px 10px !important;}
-    .ex-emoji{font-size:2.1rem !important;}
-    .meal{padding:11px !important;gap:7px !important;}
-    .yome-banner{padding:12px !important;gap:10px !important;flex-wrap:wrap !important;}
-    .yome-avatar{width:48px !important;height:48px !important;font-size:1.9rem !important;}
-    h1{font-size:1.65rem !important;}
-    h2{font-size:1.35rem !important;}
-    h3{font-size:1.15rem !important;}
-    .stDataFrame, [data-testid="stDataFrame"]{max-width:100% !important;overflow-x:auto !important;}
-}
-@media (max-width: 380px){
-    .block-container{padding-left:.5rem !important;padding-right:.5rem !important;}
-    .ring{width:72px !important;height:72px !important;}
-    .ring-in{width:54px !important;height:54px !important;}
-    .hero h1{font-size:1.85rem !important;}
-}
-
-
 /* ===== YOMAK PHONE-ONLY LAYOUT ===== */
-/* التطبيق مصمم بعرض الهاتف؛ لا يستخدم تخطيط الكمبيوتر العريض */
-html, body, [data-testid="stAppViewContainer"] {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: hidden !important;
-}
-[data-testid="stMainBlockContainer"], [data-testid="stMain"] .block-container,
-.block-container {
-    width: 100% !important;
-    max-width: 480px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding: 12px 12px 90px !important;
-    box-sizing: border-box !important;
-}
-[data-testid="stHeader"], header { display: none !important; }
-[data-testid="stSidebar"] { display: none !important; }
-
-/* أعمدة Streamlit تظهر بحجم يناسب شاشة الهاتف */
-[data-testid="stHorizontalBlock"] {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 9px !important;
-    align-items: stretch !important;
-}
-[data-testid="stHorizontalBlock"] > [data-testid="column"] {
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-    flex: 1 1 calc(50% - 5px) !important;
-    width: calc(50% - 5px) !important;
-}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:only-child) > [data-testid="column"] {
-    flex-basis: 100% !important;
-    width: 100% !important;
-}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"] {
-    flex-basis: calc(33.333% - 7px) !important;
-    width: calc(33.333% - 7px) !important;
-}
-[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(4)) > [data-testid="column"] {
-    flex-basis: calc(50% - 5px) !important;
-    width: calc(50% - 5px) !important;
-}
-[data-testid="stHorizontalBlock"] > [data-testid="column"] > div {
-    min-width: 0 !important;
-    width: 100% !important;
-}
-
-/* بطاقات وإحصائيات مناسبة للموبايل */
-.stats-grid, .rings {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 9px !important;
-}
-.stat-card, .ring-box, .glass, .ex-card {
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-}
-.stat-card { padding: 12px 6px !important; }
-.stat-title { font-size: .72rem !important; }
-.stat-val { font-size: 1.08rem !important; overflow-wrap: anywhere !important; }
-.ring { width: 78px !important; height: 78px !important; }
-.ring-in { width: 60px !important; height: 60px !important; font-size: .95rem !important; }
-.hero { padding: 22px 12px !important; border-radius: 22px !important; }
-.hero h1 { font-size: 2rem !important; letter-spacing: 2px !important; }
-.lux-header { padding: 12px !important; gap: 8px !important; }
-.brand-logo { font-size: 1.35rem !important; }
-.glass { padding: 13px !important; border-radius: 18px !important; }
-.ex-card { padding: 12px 8px !important; }
-.ex-name { font-size: .92rem !important; }
-.meal { padding: 10px !important; gap: 7px !important; }
-.yome-banner { padding: 12px !important; gap: 9px !important; }
-.chip { font-size: .66rem !important; padding: 7px 1px !important; }
-
-/* قوائم التنقل والتبويبات قابلة للسحب بإصبعك */
-div[role="radiogroup"], .stTabs [data-baseweb="tab-list"] {
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    max-width: 100% !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-}
-div[role="radiogroup"] > label, .stTabs [data-baseweb="tab"] {
-    flex: 0 0 auto !important;
-    min-width: max-content !important;
-    white-space: nowrap !important;
-}
-.stButton > button, .stDownloadButton > button,
-[data-testid="stFormSubmitButton"] > button {
-    min-height: 46px !important;
-    width: 100% !important;
-    font-size: .9rem !important;
-    padding: 8px 9px !important;
-}
-input, textarea, [data-baseweb="select"] { max-width: 100% !important; }
-img, svg, iframe, video { max-width: 100% !important; }
-.stDataFrame, [data-testid="stDataFrame"] { max-width: 100% !important; overflow-x: auto !important; }
-
-/* عند الهواتف الصغيرة جدًا تتحول الأعمدة الثلاثية إلى عمودين */
-@media (max-width: 360px) {
-    .block-container { padding-left: 8px !important; padding-right: 8px !important; }
-    [data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"] {
-        flex-basis: calc(50% - 5px) !important;
-        width: calc(50% - 5px) !important;
-    }
-    .ring { width: 68px !important; height: 68px !important; }
-    .ring-in { width: 52px !important; height: 52px !important; }
-}
-
+html, body, [data-testid="stAppViewContainer"]{width:100% !important;max-width:100% !important;overflow-x:hidden !important;}
+[data-testid="stMainBlockContainer"], [data-testid="stMain"] .block-container, .block-container{width:100% !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important;padding:12px 12px 90px !important;box-sizing:border-box !important;}
+[data-testid="stHeader"], header{display:none !important;}
+[data-testid="stSidebar"]{display:none !important;}
+[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:wrap !important;gap:9px !important;align-items:stretch !important;}
+[data-testid="stHorizontalBlock"] > [data-testid="column"]{min-width:0 !important;box-sizing:border-box !important;flex:1 1 calc(50% - 5px) !important;width:calc(50% - 5px) !important;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:only-child) > [data-testid="column"]{flex-basis:100% !important;width:100% !important;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(3)) > [data-testid="column"]{flex-basis:calc(33.333% - 7px) !important;width:calc(33.333% - 7px) !important;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="column"]:nth-child(4)) > [data-testid="column"]{flex-basis:calc(50% - 5px) !important;width:calc(50% - 5px) !important;}
+[data-testid="stHorizontalBlock"] > [data-testid="column"] > div{min-width:0 !important;width:100% !important;}
+.stats-grid, .rings{grid-template-columns:repeat(2, minmax(0, 1fr)) !important;gap:9px !important;}
+.stat-card, .ring-box, .glass, .ex-card{min-width:0 !important;box-sizing:border-box !important;}
+.stat-card{padding:12px 6px !important;}
+.stat-title{font-size:.72rem !important;}
+.stat-val{font-size:1.08rem !important;overflow-wrap:anywhere !important;}
+.ring{width:78px !important;height:78px !important;}
+.ring-in{width:60px !important;height:60px !important;font-size:.95rem !important;}
+.hero{padding:22px 12px !important;border-radius:22px !important;}
+.hero h1{font-size:2rem !important;letter-spacing:2px !important;}
+.lux-header{padding:12px !important;gap:8px !important;}
+.brand-logo{font-size:1.35rem !important;}
+.glass{padding:13px !important;border-radius:18px !important;}
+.ex-card{padding:12px 8px !important;}
+.ex-name{font-size:.92rem !important;}
+.meal{padding:10px !important;gap:7px !important;}
+.yome-banner{padding:12px !important;gap:9px !important;}
+.chip{font-size:.66rem !important;padding:7px 1px !important;}
+.stTabs [data-baseweb="tab-list"]{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-width:100% !important;-webkit-overflow-scrolling:touch !important;scrollbar-width:none !important;}
+.stTabs [data-baseweb="tab"]{flex:0 0 auto !important;min-width:max-content !important;white-space:nowrap !important;}
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button{min-height:46px !important;width:100% !important;font-size:.9rem !important;padding:8px 9px !important;}
+input, textarea, [data-baseweb="select"]{max-width:100% !important;}
+img, svg, iframe, video{max-width:100% !important;}
+.stDataFrame, [data-testid="stDataFrame"]{max-width:100% !important;overflow-x:auto !important;}
+@media (max-width: 360px){.block-container{padding-left:8px !important;padding-right:8px !important;}.ring{width:68px !important;height:68px !important;}.ring-in{width:52px !important;height:52px !important;}}
+/* أزرار التنقل حق الجوال - 4+4 */
+div[data-testid="stHorizontalBlock"] > [data-testid="column"] .stButton > button{white-space:pre-line !important;line-height:1.3 !important;min-height:58px !important;font-size:.82rem !important;padding:8px 2px !important;border-radius:14px !important;}
+div[data-testid="stHorizontalBlock"] > [data-testid="column"] .stButton > button[kind="secondary"]{background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.12) !important;}
 </style>
 """
 
@@ -1144,14 +862,12 @@ if "db_ok" not in ss:
 _ar = get_lang() == "ar"
 st.markdown(CSS.replace("__DIR__", "rtl" if _ar else "ltr").replace("__ALIGN__", "right" if _ar else "left"), unsafe_allow_html=True)
 
-
 def set_lang(new_lang):
     ss["lang"] = new_lang
     u = ss.get("udata")
     if isinstance(u, dict) and ss.get("user"):
         u.setdefault("settings", {})["lang"] = new_lang
         put_user(ss["user"], u)
-
 
 def logout():
     lang_now = get_lang()
@@ -1163,14 +879,12 @@ def logout():
     ss["lang"] = lang_now
     set_qp(None)
 
-
 def lang_button():
     c1, c2 = st.columns([5, 1])
     with c2:
         if st.button("🌐 English" if get_lang() == "ar" else "🌐 عربي", key="lang_top", **BTN):
             set_lang("en" if get_lang() == "ar" else "ar")
             st.rerun()
-
 
 def storage_banner():
     if not use_db():
@@ -1180,7 +894,6 @@ def storage_banner():
         st.markdown(f"<div class='warn'>" + L("⚠️ <b>تعذّر الاتصال بقاعدة البيانات:</b> ", "⚠️ <b>Database connection failed:</b> ") + esc(ss.get("db_msg", "")) + "</div>", unsafe_allow_html=True)
     elif ss.get("save_fail"):
         st.markdown("<div class='warn'>" + L("⚠️ آخر حفظ سحابي فشل: ", "⚠️ Last cloud save failed: ") + esc(ss.get("db_err", "")) + "</div>", unsafe_allow_html=True)
-
 
 # ---------------------------------------------------------------------
 # تسجيل دخول تلقائي بالرمز
@@ -1307,11 +1020,9 @@ if ss.loaded_day != tag:
     ss.d_note = rec0.get("note", "") or ""
     ss.loaded_day = tag
 
-
 def live_rec():
     return {"water": ss.water, "sleep": ss.d_sleep, "steps": ss.d_steps, "mood": ss.d_mood, "note": ss.d_note,
             "done": sorted(ss.done), "meals": sorted(ss.meals), "extra_food": list(ss.extra_food)}
-
 
 def save_day():
     u = ss.udata
@@ -1325,31 +1036,25 @@ def save_day():
     u["workouts"] = ex
     put_user(ss.user, u)
 
-
 def toggle_ex(i):
     ss.done.discard(i) if i in ss.done else ss.done.add(i)
     save_day()
-
 
 def mark_all(n):
     ss.done = set(range(n))
     save_day()
 
-
 def clear_ex():
     ss.done = set()
     save_day()
-
 
 def toggle_meal(i):
     ss.meals.discard(i) if i in ss.meals else ss.meals.add(i)
     save_day()
 
-
 def add_water(n):
     ss.water = max(0, min(20, ss.water + n))
     save_day()
-
 
 def add_extra_food():
     n = str(ss.get("food_name", "")).strip()
@@ -1360,16 +1065,13 @@ def add_extra_food():
         ss["food_cal"] = 0
         save_day()
 
-
 def del_extra_food(i):
     if 0 <= i < len(ss.extra_food):
         ss.extra_food.pop(i)
         save_day()
 
-
 def toggle_alt():
     ss.alt_meal_mode = not ss.alt_meal_mode
-
 
 def sync_habits():
     ss.d_sleep = int(ss.get("w_sleep", ss.d_sleep))
@@ -1378,14 +1080,11 @@ def sync_habits():
     ss.d_note = ss.get("w_note", ss.d_note)
     save_day()
 
-
 def set_preset(days):
     ss["sch_workdays"] = list(days)
 
-
 def auto_water_goal():
     ss["set_water"] = int(max(4, min(20, round(float(user.get("weight", 60) or 60) * 33 / 250))))
-
 
 name_, age, height = user.get("name", "بطل"), user.get("age", 18), user.get("height", 165)
 weight = float(user.get("weight", 60) or 60)
@@ -1416,7 +1115,6 @@ unlocked_count = sum(1 for b in badges_list if b["unlocked"])
 goal_note = L(*GOAL_MODS.get(goal, GOAL_MODS["ثبات ⚖️"])["note"])
 day_unit = L("يوم", "days")
 kg_unit = L("كجم", "kg")
-
 
 # =====================================================================
 # الصفحات
@@ -1475,7 +1173,6 @@ def render_home():
                         f"<div class='muted'>{L('⚙️ الإعدادات ← الأهداف ← الوزن المستهدف', '⚙️ Settings → Goals → Target Weight')}</div></div>", unsafe_allow_html=True)
         st.markdown(f"<div class='glass'><div>🎯 {L('هدفك', 'Goal')}: <b>{esc(gl(goal))}</b></div><div class='muted'>{esc(goal_note)}</div></div>", unsafe_allow_html=True)
 
-
 def rest_timer(sec):
     page = """<div dir="__DIR__" style="font-family:Cairo,sans-serif;text-align:center;color:#fff;background:linear-gradient(135deg,#4F46E5,#DB2777);border-radius:20px;padding:14px;"><div style="font-weight:800;">⏱️ __TITLE__</div>
 <div id="t" style="font-size:2.8rem;font-weight:900;">__SEC__</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
@@ -1487,7 +1184,6 @@ def rest_timer(sec):
 function go(s){clearInterval(iv);sec=s;show();iv=setInterval(function(){sec--;show();if(sec<=0){clearInterval(iv);document.getElementById('t').textContent='__GO__';try{navigator.vibrate(400);}catch(e){}}},1000);}</script>"""
     page = page.replace("__SEC__", str(sec)).replace("__DIR__", "rtl" if _ar else "ltr").replace("__TITLE__", L("مؤقت الراحة بين المجموعات", "Rest timer between sets")).replace("__GO__", L("يلا! 💪", "Go! 💪"))
     components.html(page, height=190)
-
 
 def render_train():
     view = st.radio("day", DAY_ORDER, index=DAY_ORDER.index(DAY_AR), horizontal=True, key="view_day", format_func=dn, label_visibility="collapsed")
@@ -1532,7 +1228,6 @@ def render_train():
         else:
             st.info(L("ما في جلسات محفوظة بعد.", "No saved sessions yet."))
 
-
 def render_nutrition():
     left = cal - eaten
     st.markdown("<div class='stats-grid'>" + stat(L("🎯 الهدف", "🎯 Goal"), cal) + stat(L("🍴 أكلت", "🍴 Eaten"), eaten) + stat(L("✅ متبقي", "✅ Left") if left >= 0 else L("⚠️ زيادة", "⚠️ Over"), abs(left)) + "</div>"
@@ -1573,7 +1268,6 @@ def render_nutrition():
         st.markdown("<div class='rings'>" + ring(100, L("بروتين", "Protein"), f"{protein_g} g", "#F5C26B") + ring(100, L("كارب", "Carbs"), f"{carb_g} g", "#38BDF8") + ring(100, L("دهون", "Fat"), f"{fat_g} g", "#F472B6") + "</div>", unsafe_allow_html=True)
         st.caption(L("توزيع تقريبي حسب وزنك وسعراتك اليومية.", "Approximate split based on your weight and daily calories."))
 
-
 def render_habits():
     wg = cfg.get("water_goal", 8)
     c1, c2 = st.columns(2)
@@ -1610,7 +1304,6 @@ def render_habits():
         sync_habits()
         st.success(L("تم الحفظ 💪", "Saved 💪"))
 
-
 def _weight_on(date_iso):
     ws = sorted(user.get("weights") or [], key=lambda x: x.get("date", ""))
     val = None
@@ -1618,7 +1311,6 @@ def _weight_on(date_iso):
         if isinstance(w, dict) and w.get("date", "") <= date_iso:
             val = w.get("w")
     return val if val is not None else (ws[0].get("w", weight) if ws else weight)
-
 
 def _period_stats(start_d, end_d):
     days, cur = [], start_d
@@ -1639,7 +1331,6 @@ def _period_stats(start_d, end_d):
     t["days"] = days
     t["avg_score"] = round(t["score"] / max(t["active"], 1), 1) if t["active"] else 0
     return t
-
 
 def render_reports():
     opts = {"p7": (7, True, L("آخر 7 أيام", "Last 7 days")), "p30": (30, True, L("آخر 30 يوم", "Last 30 days")), "p90": (90, True, L("آخر 90 يوم", "Last 90 days")),
@@ -1694,7 +1385,6 @@ def render_reports():
     with c2:
         st.download_button(L("⬇️ تحميل CSV", "⬇️ Download CSV"), df.to_csv(index=False).encode("utf-8-sig"), file_name=f"yomak_{pk}.csv", mime="text/csv", key=f"dl_{pk}", **BTN)
 
-
 def render_progress():
     t_w, t_m, t_h, t_r = st.tabs([L("⚖️ الوزن", "⚖️ Weight"), L("📏 القياسات", "📏 Measurements"), L("📜 السجل", "📜 History"), L("📅 التقارير", "📅 Reports")])
     weights = sorted(user.get("weights") or [], key=lambda x: x.get("date", ""))
@@ -1726,6 +1416,10 @@ def render_progress():
             show_df(rdf)
     with t_m:
         m1, m2 = st.columns(2)
+        with m1:
+           كمل من وين وقف — هذا باقي الكود، الصقه بعد اللي وصل لك، لا تعيد اللي قبل:
+
+```python
         with m1:
             m_waist = st.number_input(L("الخصر (سم)", "Waist (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_waist")
             m_chest = st.number_input(L("الصدر (سم)", "Chest (cm)"), 0.0, 200.0, 0.0, step=0.5, key="m_chest")
@@ -1772,7 +1466,6 @@ def render_progress():
     with t_r:
         render_reports()
 
-
 def render_ai():
     st.markdown(f"<div class='yome-banner'><div class='yome-avatar'>🤖</div><div><div style='font-size:1.25rem;font-weight:900;'>{L('Yome AI — مدربك الذكي', 'Yome AI — Your Smart Coach')}</div>"
                 f"<div style='color:#CBD5E1;'>{L('يفهمك بلهجتك ويعرف جدولك وأرقامك', 'Knows your plan & numbers')}</div></div></div>", unsafe_allow_html=True)
@@ -1813,7 +1506,6 @@ def render_ai():
             ss.yome_chat = []
             st.rerun()
 
-
 def render_achievements():
     if next_level:
         base = max(th for th, _, _ in LEVELS if th <= total_points)
@@ -1833,7 +1525,6 @@ def render_achievements():
         cards_ += f"<div class='badge-card {cls}'><div style='font-size:2.1rem;'>{b['icon']}</div><div style='font-weight:800;'>{b['title']}</div><div style='color:#CBD5E1;font-size:.82rem;'>{b['desc']}</div><div style='color:#F5C26B;font-weight:800;'>{status}</div></div>"
     st.markdown(f"### 🎖️ {L('أوسمتك', 'Your Badges')} ({unlocked_count}/{len(badges_list)})", unsafe_allow_html=False)
     st.markdown(cards_ + "</div>", unsafe_allow_html=True)
-
 
 def render_settings():
     s_prof, s_sched, s_goals, s_custom, s_acc = st.tabs([L("👤 الملف", "👤 Profile"), L("📅 الجدول", "📅 Schedule"), L("🎯 الأهداف", "🎯 Goals"), L("➕ تمارين مخصصة", "➕ Custom"), L("🔐 الحساب", "🔐 Account")])
@@ -1989,9 +1680,8 @@ def render_settings():
                 logout()
                 st.rerun()
 
-
 # =====================================================================
-# الهيدر + التنقل
+# الهيدر + التنقل - نسخة جوال فقط - FIXED
 # =====================================================================
 storage_banner()
 st.markdown(f"<div class='lux-header'><div><span class='brand-logo'>✨ YOMAK</span> <span class='muted'>📅 {dn(DAY_AR)} • {fmt_date(TODAY_DATE)}</span></div>"
@@ -2002,5 +1692,28 @@ NAV = [("home", "🏠", "الرئيسية", "Home", render_home), ("train", "�
        ("habits", "💧", "عاداتي", "Habits", render_habits), ("progress", "📈", "التقدم", "Progress", render_progress), ("ai", "🤖", "Yome AI", "Yome AI", render_ai),
        ("ach", "🏆", "الإنجازات", "Achievements", render_achievements), ("set", "⚙️", "الإعدادات", "Settings", render_settings)]
 NAV_MAP = {k: (ic, ar_, en_, fn) for k, ic, ar_, en_, fn in NAV}
-page = st.radio("nav", [n[0] for n in NAV], horizontal=True, key="page", label_visibility="collapsed", format_func=lambda k: f"{NAV_MAP[k][0]} {L(NAV_MAP[k][1], NAV_MAP[k][2])}")
+
+if ss.get("page") not in NAV_MAP:
+    ss["page"] = "home"
+page = ss["page"]
+
+c1, c2, c3, c4 = st.columns(4)
+cols1 = [c1, c2, c3, c4]
+for idx in range(4):
+    k, ic, ar_, en_, fn = NAV[idx]
+    with cols1[idx]:
+        if st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", use_container_width=True, type="primary" if page == k else "secondary"):
+            ss["page"] = k
+            st.rerun()
+
+c5, c6, c7, c8 = st.columns(4)
+cols2 = [c5, c6, c7, c8]
+for idx in range(4, 8):
+    k, ic, ar_, en_, fn = NAV[idx]
+    with cols2[idx-4]:
+        if st.button(f"{ic}\n{L(ar_, en_)}", key=f"nav_{k}", use_container_width=True, type="primary" if page == k else "secondary"):
+            ss["page"] = k
+            st.rerun()
+
+st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 NAV_MAP[page][3]()
