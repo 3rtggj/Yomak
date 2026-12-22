@@ -29,7 +29,7 @@ def _secret(name):
         return None
 
 ICON_URL = _secret("ICON_URL")
-st.set_page_config(page_title="YOMAK", page_icon=ICON_URL or "💜", layout="centered", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="YOMAK", page_icon=ICON_URL or "💜", layout="wide", initial_sidebar_state="collapsed")
 if ICON_URL:
     components.html(
         "<script>(function(){var d=window.parent.document;d.querySelectorAll(\"link[rel='apple-touch-icon']\").forEach(function(x){x.remove()});"
@@ -921,6 +921,39 @@ body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-y
 [data-testid="stElementContainer"]:has(> div > div > style:only-child),[data-testid="stLayoutWrapper"]:has(> .st-key-yk_nav){margin-top:-1rem !important;height:0 !important;min-height:0 !important;overflow:visible;}
 @media print{.stTabs [data-baseweb="tab-list"],header,footer,.stButton,button,div[role="radiogroup"],.st-key-yk_nav{display:none !important;}}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+
+/* YOMAK 4 — responsive layout: viewport, not device-name detection */
+:root{--content:1180px;--nav-h:76px;--gap:clamp(8px,1.2vw,18px);--pad:clamp(12px,2vw,26px);}
+[data-testid="stMainBlockContainer"],.block-container{max-width:var(--content) !important;padding-inline:clamp(12px,3vw,40px) !important;}
+.st-key-yk_nav{width:min(calc(100% - 24px),1120px) !important;top:8px;border-radius:20px !important;}
+.st-key-yk_nav .stButton>button{min-height:54px !important;}
+.st-key-yk_nav .stButton>button p{font-size:clamp(.72rem,1.1vw,.95rem) !important;}
+body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-yk_nav) .block-container{padding-top:94px !important;padding-bottom:32px !important;}
+.glass,.forecast-box,.lux-header{box-shadow:0 10px 28px rgba(0,0,0,.22);}
+@media(min-width:1000px){
+  .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
+  .rings{gap:20px !important;}
+  .stMarkdown p,.stMarkdown li{font-size:1rem;}
+}
+@media(min-width:641px) and (max-width:999px){
+  .st-key-yk_nav{width:calc(100% - 16px) !important;}
+  .st-key-yk_nav .stButton>button p{font-size:.72rem !important;}
+}
+@media(max-width:640px){
+  :root{--nav-h:128px;--gap:8px;}
+  .st-key-yk_nav{top:0;width:100% !important;border-radius:0 0 18px 18px !important;padding:calc(4px + env(safe-area-inset-top)) 6px 5px !important;}
+  .st-key-yk_nav [data-testid="stHorizontalBlock"]{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:3px !important;}
+  .st-key-yk_nav [data-testid="stColumn"],.st-key-yk_nav [data-testid="column"]{width:100% !important;min-width:0 !important;}
+  .st-key-yk_nav .stButton>button{min-height:48px !important;padding:2px !important;}
+  .st-key-yk_nav .stButton>button p{font-size:.72rem !important;line-height:1.25 !important;}
+  body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-yk_nav) .block-container{padding-top:calc(118px + env(safe-area-inset-top)) !important;}
+  [data-testid="stMainBlockContainer"],.block-container{padding-inline:10px !important;}
+  .stats-grid,.rings{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  .week-strip{overflow-x:auto !important;}
+  input,textarea{font-size:16px !important;}
+}
+@media(max-width:360px){.st-key-yk_nav .stButton>button p{font-size:.65rem !important;}}
+
 </style>
 """
 
@@ -1198,6 +1231,12 @@ def render_home():
     tag_html = (f"<span class='tag tag-work'>🏋️ {L('يوم تمرين', 'Workout Day')}</span>" if day_type == "workout" else f"<span class='tag tag-rest'>😴 {L('يوم راحة', 'Rest Day')}</span>")
     quote = L(*QUOTES[TODAY_DATE.toordinal() % len(QUOTES)])
     st.markdown(f"<div class='glass'><div class='sec-t'>{L('أهلاً', 'Welcome')} {esc(name_)} 👋 &nbsp;{tag_html}</div><div class='muted'>{quote}</div></div>", unsafe_allow_html=True)
+    # اختصارات سريعة للصفحات؛ لا تغيّر بيانات المستخدم
+    with st.expander(L("⚡ اختصارات سريعة", "⚡ Quick actions"), expanded=False):
+        qa = st.columns(3)
+        for col, label, dest in zip(qa, [L("🏋️ التمارين", "🏋️ Train"), L("🍽️ التغذية", "🍽️ Food"), L("📈 التقدم", "📈 Progress")], ["train", "eat", "progress"]):
+            with col:
+                st.button(label, key="quick_" + dest, on_click=go_page, args=(dest,), **BTN)
     t_over, t_week, t_goal = st.tabs([L("📌 نظرة عامة", "📌 Overview"), L("📅 أسبوعي", "📅 Weekly"), L("🎯 هدفي", "🎯 My Goal")])
     with t_over:
         ex_pct = int(len(ss.done) / max(len(todays_plan), 1) * 100)
@@ -1735,7 +1774,7 @@ def render_settings():
                 st.rerun()
 
 # =====================================================================
-# الهيدر + التنقل - نسخة جوال فقط - FIXED
+# الهيدر + التنقل - واجهة متجاوبة لجميع الشاشات
 # =====================================================================
 storage_banner()
 st.markdown(f"<div class='lux-header'><div class='lux-row'><span class='brand-logo'>✨ YOMAK</span><span class='muted'>📅 {dn(DAY_AR)} • {fmt_date(TODAY_DATE)}</span></div>"
@@ -1771,4 +1810,3 @@ d.querySelectorAll('[class*="viewerBadge"],[class*="profileContainer"],[class*="
 _ic, _ar_t, _en_t, _fn = NAV_MAP[page]
 st.markdown(f"<div class='sec'><div class='sec-t'>{_ic} {L(_ar_t, _en_t)}</div></div>", unsafe_allow_html=True)
 _fn()
-
