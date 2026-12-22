@@ -249,11 +249,11 @@ def verify_token(tok):
     return None
 
 def set_qp(tok):
+    # Browser storage is written on the next render, not placed in the URL.
+    st.session_state["remember_write"] = tok or ""
     try:
-        if tok:
-            st.query_params["t"] = tok
-        else:
-            st.query_params.clear()
+        if "t" in st.query_params:
+            del st.query_params["t"]
     except Exception:
         pass
 
@@ -1046,6 +1046,7 @@ def logout():
     ss.yome_chat = []
     ss.page = "home"
     ss["lang"] = lang_now
+    ss["skip_remember_once"] = True
     set_qp(None)
 
 def lang_button():
@@ -1066,13 +1067,24 @@ def storage_banner():
 # ---------------------------------------------------------------------
 # تسجيل دخول تلقائي بالرمز
 # ---------------------------------------------------------------------
+# Flush pending cookie changes in the browser. A signed, expiring token is used;
+# no password is stored in the cookie. The cookie is browser-specific.
+if "remember_write" in ss:
+    _value = ss.pop("remember_write")
+    _cookie = ("yomak_remember=" + urllib.parse.quote(_value, safe="") + "; Path=/; Max-Age=2592000; SameSite=Lax; Secure") if _value else "yomak_remember=; Path=/; Max-Age=0; SameSite=Lax; Secure"
+    components.html("<script>try{window.parent.document.cookie=" + json.dumps(_cookie) + ";}catch(e){}</script>", height=0)
+
 if ss.user is None:
     try:
-        _tok = st.query_params.get("t")
+        _tok = st.context.cookies.get("yomak_remember") or st.query_params.get("t")
     except Exception:
+        _tok = None
+    if ss.get("skip_remember_once", False):
         _tok = None
     _u = verify_token(_tok)
     if _u:
+        if st.query_params.get("t"):
+            set_qp(_tok)
         _d = ensure_user(get_user(_u))
         ss.udata, ss.user = _d, _u
         if _d["settings"].get("lang") in ("ar", "en"):
@@ -1104,6 +1116,7 @@ if ss.user is None:
             elif not check_pw(lp, found):
                 st.error(L("⚠️ كلمة السر غلط", "⚠️ Wrong password"))
             else:
+                ss["skip_remember_once"] = False
                 fixed = ensure_user(found)
                 if fixed["settings"].get("lang") in ("ar", "en"):
                     ss["lang"] = fixed["settings"]["lang"]
@@ -1133,6 +1146,7 @@ if ss.user is None:
             elif get_user(key) is not None:
                 st.error(L("⚠️ اسم المستخدم مسجل مسبقاً", "⚠️ Username already taken"))
             else:
+                ss["skip_remember_once"] = False
                 salt, digest = hash_pw(r_pw)
                 nu = ensure_user({"name": r_name.strip(), "salt": salt, "hash": digest, "age": int(r_age), "gender": r_gender, "height": int(r_h), "weight": float(r_w),
                                   "goal": r_goal, "created": TODAY_ISO, "weights": [{"date": TODAY_ISO, "w": float(r_w)}]})
@@ -1847,7 +1861,7 @@ def render_settings():
 # ---------------------------------------------------------------------
 # سجل التحديثات: يظهر لكل حساب حتى يؤكد الاطلاع، ثم لا يظهر مجدداً
 # ---------------------------------------------------------------------
-YOMAK_RELEASE_ID = "4.1-ai-fixes"
+YOMAK_RELEASE_ID = "4.2-ai-premium"
 
 def show_release_notes():
     seen = user.get("seen_releases", [])
@@ -1855,21 +1869,29 @@ def show_release_notes():
         seen = []
     if YOMAK_RELEASE_ID in seen:
         return
-    st.markdown("""<div style="border:1px solid #8b5cf6;border-radius:20px;padding:20px;margin:12px 0;background:linear-gradient(125deg,rgba(139,92,246,.20),rgba(236,72,153,.08));">
-    <div style="font-size:12px;font-weight:800;color:#a78bfa;letter-spacing:2px;">YOMAK • RELEASE 4.1</div>
-    <div style="font-size:24px;font-weight:900;margin-top:8px;">✨ تحديث يومك الجديد</div>
-    <div style="opacity:.85;margin-top:6px;">اكتشف أبرز التحسينات في هذه النسخة</div></div>""" if get_lang() == "ar" else
-    """<div style="border:1px solid #8b5cf6;border-radius:20px;padding:20px;margin:12px 0;background:linear-gradient(125deg,rgba(139,92,246,.20),rgba(236,72,153,.08));"><div style="font-size:12px;font-weight:800;color:#a78bfa;">YOMAK • RELEASE 4.1</div><div style="font-size:24px;font-weight:900;">✨ What's new</div><div>Highlights of this update</div></div>""", unsafe_allow_html=True)
-    with st.container():
-        st.markdown(L("**🤖 تحسين Yome AI** — ردود أنسب للسؤال، وفهم أفضل للتحيات وسياق المحادثة.", "**🤖 Smarter Yome AI** — More relevant replies, greetings and conversation context."))
-        st.markdown(L("**🛠️ إصلاحات** — تقليل الردود العشوائية وتحسين التعامل مع الأسئلة غير الواضحة.", "**🛠️ Fixes** — Fewer irrelevant replies and better handling of unclear questions."))
-        st.markdown(L("**📱 تجربة مرنة** — واجهة تتكيف مع أحجام الشاشات المختلفة.", "**📱 Responsive design** — Layout adapts to different screen sizes."))
-        st.markdown(L("**✨ لمسات جديدة** — تصميم أجمل وتنقل أسهل وتجربة أكثر ترتيبًا.", "**✨ Fresh touches** — Polished design and organized navigation."))
-        if st.button(L("🚀 تمام، يلا نبدأ", "🚀 Got it, let's go"), key="dismiss_release_41", **BTN):
+
+    # نافذة Streamlit الأصلية: تمنع التفاعل مع بقية التطبيق حتى التأكيد.
+    @st.dialog(L("✨ تحديث يومك الجديد", "✨ What's new in YOMAK"), dismissible=False, width="small")
+    def release_dialog():
+        st.markdown("""<div style="text-align:center;padding:20px 8px;border-radius:22px;background:linear-gradient(135deg,#24134b,#6333a0 55%,#b44c91);color:white;box-shadow:0 8px 24px #8b5cf644">
+        <div style="font-size:42px">💎</div><div style="font-size:12px;letter-spacing:3px;color:#e9d5ff;font-weight:800">YOMAK • 4.2</div>
+        <div style="font-size:26px;font-weight:900;margin:8px 0">✨ تحديث يومك</div>
+        <div style="font-size:14px;opacity:.9">A smarter experience</div></div>""", unsafe_allow_html=True)
+        items = [
+            ("🤖", L("ذكاء اصطناعي أذكى", "Smarter AI"), L("فهم أفضل للسؤال وسياق المحادثة، وردود بدون ربط عشوائي بالوزن.", "More relevant answers and better conversation context.")),
+            ("🛠️", L("إصلاحات وتحسينات", "Fixes and improvements"), L("تحسين التعامل مع الأسئلة غير الواضحة ومشاكل الردود.", "Better handling of unclear questions and replies.")),
+            ("📱", L("واجهة مرنة", "Responsive interface"), L("تنسيق يتكيف مع حجم الشاشة وتنقل أسهل.", "Layout adapts to screen size with easier navigation.")),
+            ("🔐", L("دخول أسهل", "Easier sign-in"), L("تذكّر الحساب على المتصفح نفسه عند تفعيل التذكر.", "Remember your account in the same browser when enabled.")),
+        ]
+        for icon, title, desc in items:
+            st.markdown(f"<div style='padding:11px 12px;margin:7px 0;border:1px solid #8b5cf655;border-radius:15px;background:#8b5cf60b'><b>{icon} {esc(title)}</b><div style='font-size:13px;opacity:.85;margin-top:4px'>{esc(desc)}</div></div>", unsafe_allow_html=True)
+        if st.button(L("🚀 يلا نبدأ", "🚀 Let's go"), key="dismiss_release_42", type="primary", **BTN):
             user["seen_releases"] = (seen + [YOMAK_RELEASE_ID])[-30:]
             put_user(uname, user)
             st.rerun()
-        st.caption(L("تظهر هذه الرسالة مرة واحدة لكل حساب بعد تأكيدك.", "Shown once per account after you dismiss it."))
+        st.caption(L("تظهر مرة واحدة لكل حساب بعد التأكيد.", "Shown once per account after confirmation."))
+    release_dialog()
+    st.stop()
 
 show_release_notes()
 
