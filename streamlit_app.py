@@ -633,7 +633,9 @@ def llm_answer(prompt, c):
                    "streak_days": c["streak"], "day_type": c["day_type"]}
         instructions = ("You are Yome AI, a supportive fitness and nutrition coach in YOMAK. "
             "Reply in " + ("natural Saudi Arabic" if get_lang() == "ar" else "English") +
-            ". Be practical, concise, and answer the actual question. Ask a clarifying question when needed. "
+            ". Respond naturally to greetings and casual conversation. Answer the actual question first; "
+            "do not mention weight, calories, or fitness unless relevant or requested. "
+            "Use recent conversation for follow-up questions. Ask a clarifying question when needed. "
             "Do not diagnose, prescribe, or promise results. Avoid crash diets, restrictive eating, "
             "and unsafe exercise. If age is unknown, do not prescribe calorie deficits or weight loss; "
             "for minors prioritize growth, balanced meals and trusted adult/clinician guidance. "
@@ -644,7 +646,7 @@ def llm_answer(prompt, c):
             history.extend([{"role": "user", "content": str(item.get("q", ""))[:1500]},
                             {"role": "assistant", "content": str(item.get("a", ""))[:2500]}])
         history.append({"role": "user", "content": str(prompt)[:3000]})
-        body = json.dumps({"model": _secret("OPENAI_MODEL") or "gpt-6-luna",
+        body = json.dumps({"model": _secret("OPENAI_MODEL") or "gpt-4.1-mini",
                            "instructions": instructions, "input": history,
                            "max_output_tokens": 800, "store": False}).encode("utf-8")
         req = urllib.request.Request("https://api.openai.com/v1/responses", data=body,
@@ -664,10 +666,41 @@ def llm_answer(prompt, c):
         st.session_state["yome_ai_status"] = "error"
         return None
 
+def local_conversation(prompt, c):
+    """Small offline intent router; never pretend a canned reply is an LLM."""
+    q = nz(prompt).strip()
+    q = re.sub(r"[\u064b-\u065f\u0670ـ]", "", q)
+    q = re.sub(r"[^\w\s]", " ", q)
+    q = " ".join(q.split())
+    words = set(q.split())
+    if not q:
+        return L("اكتب لي سؤالك 😊", "Type a question 😊")
+    # Match complete phrases, not substrings (e.g. 'hi' inside another word).
+    def phrase(*items):
+        return any((" " + nz(x) + " ") in (" " + q + " ") for x in items)
+    if phrase("كيف حالك", "كيفك", "شلونك", "وش اخبارك", "وشلونك", "how are you", "how r you"):
+        return L("بخير الحمدلله، تسلم على سؤالك 😊 أنت كيف حالك؟", "I'm doing well, thanks for asking 😊 How are you?")
+    if phrase("من انت", "وش انت", "مين انت", "who are you", "what are you"):
+        return L("أنا Yome AI، مساعد يومك. أساعدك في فهم جدولك وتمارينك وعاداتك. في الوضع المحلي عندي ردود محدودة، وإذا تفعل الاتصال أقدر أجاوب على أسئلة أوسع.", "I'm Yome AI, your YOMAK assistant. I help with workouts, schedules and habits. Offline replies are limited; cloud AI can answer more broadly.")
+    if phrase("شكرا", "شكراً", "مشكور", "يعطيك العافيه", "تسلم", "thank you", "thanks"):
+        return L("العفو، الله يعافيك 😊", "You're welcome 😊")
+    if phrase("مع السلامه", "باي", "وداعا", "bye", "goodbye"):
+        return L("مع السلامة 👋", "Goodbye 👋")
+    if phrase("صباح الخير", "good morning"):
+        return L("صباح النور ☀️ كيف يومك؟", "Good morning ☀️ How's your day?")
+    if phrase("مساء الخير", "good evening"):
+        return L("مساء النور 🌙 كيف يومك؟", "Good evening 🌙 How's your day?")
+    if phrase("اهلا", "هلا", "مرحبا", "السلام عليكم", "سلام", "هاي", "hello", "hi", "hey"):
+        return L("هلا والله 👋 وش حاب تسأل عنه؟", "Hey 👋 What would you like to ask?")
+    return None
+
 def ask_yome_ai(prompt, c):
     ai = llm_answer(prompt, c)
     if ai:
         return ai
+    reply = local_conversation(prompt, c)
+    if reply is not None:
+        return reply
     q = nz(prompt.strip())
     u = c["user"]
     name_, w, h, goal_ = u.get("name", "بطل"), float(u.get("weight", 60) or 60), u.get("height", 165), u.get("goal", "ثبات ⚖️")
@@ -681,9 +714,6 @@ def ask_yome_ai(prompt, c):
     fc = days_to_target(w, tw_, goal_, weights) if tw_ else None
     ftxt = f"\n\n⏳ {fc['msg']}" if fc else L("\n\n💡 حط وزنك المستهدف من الإعدادات > الأهداف وأنا أقولك كم يوم باقي لك.", "\n\n💡 Set a target weight in Settings > Goals and I'll tell you how many days are left.")
     note = L(*GOAL_MODS.get(goal_, {}).get("note", ("", "")))
-    if has(q, ["سلام", "هلا", "مرحبا", "هاي", "hi", "hello", "hey"]):
-        return L(f"هلا والله {name_} 👋 نورت YOMAK!\nاسألني: (قيم حالتي) أو (وش اكل اليوم) أو (جدولي) أو (ابي انحف) أو (حفزني) أو (كم باقي لي)",
-                 f"Hey {name_} 👋 Welcome to YOMAK!\nTry: (evaluate me), (what should I eat), (my schedule), (lose weight), (motivate me), (how long left)")
     if has(q, ["كم باقي", "متى اوصل", "متى بوصل", "كم يوم", "كم اسبوع", "how long", "how many days", "left"]):
         if fc:
             return L(f"حسابك يا {name_} ⏳\n\n• وزنك الحين {w} كجم\n• هدفك {tw_} كجم\n• {fc['msg']}\n\nإذا التزمت كل يوم بتوصل قبل التاريخ هذا. لا تكسر السلسلة! 🔥",
@@ -729,8 +759,8 @@ def ask_yome_ai(prompt, c):
     if has(q, ["تقييم", "قيم", "حالتي", "تحليل", "تقرير", "وضعي", "evaluate", "status", "report"]):
         return L(f"تقييم Yome AI لك يا {name_} 📊\n\n• الوزن {w} كجم | BMI {bmi_} | المثالي {imin}-{imax}\n• سعراتك {cal_} (أكلت {c['eaten']}) | بروتينك {protein}غ\n• تمارين {c['done']}/{c['total']} | ماء {c['water']}/{cfg_.get('water_goal', 8)} | نوم {c['sleep']} س\n• التزامك {c['streak']} يوم متتالي 🔥\n• هدفك {gl(goal_)}\n{ftxt}\n\nاستمر كذا 👑",
                  f"Yome AI evaluation for {name_} 📊\n\n• Weight {w} kg | BMI {bmi_} | Ideal {imin}-{imax}\n• Calories {cal_} (eaten {c['eaten']}) | Protein {protein} g\n• Workouts {c['done']}/{c['total']} | Water {c['water']}/{cfg_.get('water_goal', 8)} | Sleep {c['sleep']} h\n• Streak {c['streak']} days 🔥\n• Goal {gl(goal_)}\n{ftxt}\n\nKeep going 👑")
-    return L(f"فهمت عليك يا {name_} ✨\n\nوزنك {w} كجم، هدفك {gl(goal_)}، سعراتك {cal_}\n• ماء {c['water']}/{cfg_.get('water_goal', 8)}\n• تمارين {DAY_AR} ({c['done']}/{c['total']})\n\nجرب: (قيم حالتي) (جدولي) (ابي انحف) (وش اكل اليوم) (كم باقي لي) (حفزني){ftxt}",
-             f"Got it {name_} ✨\n\nWeight {w} kg, goal {gl(goal_)}, calories {cal_}\n• Water {c['water']}/{cfg_.get('water_goal', 8)}\n• Workouts ({c['done']}/{c['total']})\n\nTry: (evaluate me) (my schedule) (lose weight) (what to eat) (how long left) (motivate me){ftxt}")
+    return L("ما فهمت قصدك بالضبط 🤔 تقدر توضح سؤالك؟ أنا أقدر أساعدك في التمارين والأكل والنوم والماء والجدول. الوضع المحلي محدود، وتقدر تفعّل الذكاء السحابي لأسئلة أوسع.",
+             "I'm not sure what you mean 🤔 Could you clarify? I can help with workouts, food, sleep, water and your schedule. Offline replies are limited; enable cloud AI for broader questions.")
 
 # ---------------------------------------------------------------------
 # مكوّنات واجهة
