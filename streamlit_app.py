@@ -1844,6 +1844,35 @@ def render_settings():
                 logout()
                 st.rerun()
 
+# ---------------------------------------------------------------------
+# سجل التحديثات: يظهر لكل حساب حتى يؤكد الاطلاع، ثم لا يظهر مجدداً
+# ---------------------------------------------------------------------
+YOMAK_RELEASE_ID = "4.1-ai-fixes"
+
+def show_release_notes():
+    seen = user.get("seen_releases", [])
+    if not isinstance(seen, list):
+        seen = []
+    if YOMAK_RELEASE_ID in seen:
+        return
+    st.markdown("""<div style="border:1px solid #8b5cf6;border-radius:20px;padding:20px;margin:12px 0;background:linear-gradient(125deg,rgba(139,92,246,.20),rgba(236,72,153,.08));">
+    <div style="font-size:12px;font-weight:800;color:#a78bfa;letter-spacing:2px;">YOMAK • RELEASE 4.1</div>
+    <div style="font-size:24px;font-weight:900;margin-top:8px;">✨ تحديث يومك الجديد</div>
+    <div style="opacity:.85;margin-top:6px;">اكتشف أبرز التحسينات في هذه النسخة</div></div>""" if get_lang() == "ar" else
+    """<div style="border:1px solid #8b5cf6;border-radius:20px;padding:20px;margin:12px 0;background:linear-gradient(125deg,rgba(139,92,246,.20),rgba(236,72,153,.08));"><div style="font-size:12px;font-weight:800;color:#a78bfa;">YOMAK • RELEASE 4.1</div><div style="font-size:24px;font-weight:900;">✨ What's new</div><div>Highlights of this update</div></div>""", unsafe_allow_html=True)
+    with st.container():
+        st.markdown(L("**🤖 تحسين Yome AI** — ردود أنسب للسؤال، وفهم أفضل للتحيات وسياق المحادثة.", "**🤖 Smarter Yome AI** — More relevant replies, greetings and conversation context."))
+        st.markdown(L("**🛠️ إصلاحات** — تقليل الردود العشوائية وتحسين التعامل مع الأسئلة غير الواضحة.", "**🛠️ Fixes** — Fewer irrelevant replies and better handling of unclear questions."))
+        st.markdown(L("**📱 تجربة مرنة** — واجهة تتكيف مع أحجام الشاشات المختلفة.", "**📱 Responsive design** — Layout adapts to different screen sizes."))
+        st.markdown(L("**✨ لمسات جديدة** — تصميم أجمل وتنقل أسهل وتجربة أكثر ترتيبًا.", "**✨ Fresh touches** — Polished design and organized navigation."))
+        if st.button(L("🚀 تمام، يلا نبدأ", "🚀 Got it, let's go"), key="dismiss_release_41", **BTN):
+            user["seen_releases"] = (seen + [YOMAK_RELEASE_ID])[-30:]
+            put_user(uname, user)
+            st.rerun()
+        st.caption(L("تظهر هذه الرسالة مرة واحدة لكل حساب بعد تأكيدك.", "Shown once per account after you dismiss it."))
+
+show_release_notes()
+
 # =====================================================================
 # الهيدر + التنقل - واجهة متجاوبة لجميع الشاشات
 # =====================================================================
