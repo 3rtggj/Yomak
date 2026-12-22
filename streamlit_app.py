@@ -268,13 +268,22 @@ MONTHS_EN = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 now = datetime.now(TZ) if TZ else datetime.now()
 TODAY_DATE = now.date()
 TODAY_ISO = str(TODAY_DATE)
-DAY_AR = DAYS[now.strftime("%A")]
+DAY_AR = DAY_ORDER[(TODAY_DATE.weekday() + 2) % 7]
+
+# تحديث اليوم عند منتصف الليل أثناء بقاء التطبيق مفتوحاً (إن دعم الإصدار fragments).
+if hasattr(st, "fragment"):
+    @st.fragment(run_every="60s")
+    def _watch_day():
+        current = datetime.now(TZ).date() if TZ else datetime.now().date()
+        if current != TODAY_DATE:
+            st.rerun(scope="app")
+    _watch_day()
 
 def dn(d_ar):
     return d_ar if get_lang() == "ar" else DAY_EN.get(d_ar, d_ar)
 
 def day_ar_of(d):
-    return DAYS[d.strftime("%A")]
+    return DAY_ORDER[(d.weekday() + 2) % 7]
 
 def fmt_date(d):
     m = MONTHS_AR[d.month] if get_lang() == "ar" else MONTHS_EN[d.month]
@@ -1014,6 +1023,30 @@ body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-y
 }
 @media(max-width:360px){.st-key-yk_nav .stButton>button p{font-size:.65rem !important;}}
 
+/* 4.3: تنقل هادئ ومقروء، دون تكديس الأزرار */
+.st-key-yk_nav{direction:__DIR__;border:1px solid rgba(167,139,250,.24) !important;background:rgba(15,13,27,.97) !important;}
+.st-key-yk_nav .stButton>button{transition:background .15s ease !important;box-shadow:none !important;}
+.st-key-yk_nav .stButton>button:hover{background:rgba(139,92,246,.18) !important;}
+.st-key-yk_nav .stButton>button:focus-visible{outline:2px solid #c4b5fd !important;outline-offset:1px;}
+.st-key-yk_nav .stButton>button[kind="primary"],.st-key-yk_nav [data-testid="stBaseButton-primary"]{border:1px solid rgba(196,181,253,.45) !important;}
+@media(max-width:640px){
+ .st-key-yk_nav{padding:calc(3px + env(safe-area-inset-top)) 5px 4px !important;}
+ .st-key-yk_nav .stButton>button{min-height:43px !important;padding:1px 2px !important;border-radius:10px !important;}
+ .st-key-yk_nav .stButton>button p{font-size:.74rem !important;line-height:1.2 !important;}
+ .st-key-yk_nav .stButton>button p::first-line{font-size:1.05rem !important;line-height:1.15 !important;}
+ body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-yk_nav) .block-container{padding-top:calc(104px + env(safe-area-inset-top)) !important;}
+ .stButton>button{min-height:42px;}
+}
+@media(min-width:641px){
+ .st-key-yk_nav .stButton>button{min-height:48px !important;}
+ body:has(.st-key-yk_nav) [data-testid="stMainBlockContainer"],body:has(.st-key-yk_nav) .block-container{padding-top:78px !important;}
+}
+/* إظهار عناصر التركيز وإتاحة التمرير في الصفوف الطويلة */
+.stButton>button{white-space:normal !important;}
+@media(max-width:480px){
+ [data-testid="stHorizontalBlock"]:not(:has(.st-key-yk_nav)) > [data-testid="stColumn"]{min-width:0 !important;}
+ .glass,.lux-header{padding:12px !important;}
+}
 </style>
 """
 
@@ -1861,7 +1894,7 @@ def render_settings():
 # ---------------------------------------------------------------------
 # سجل التحديثات: يظهر لكل حساب حتى يؤكد الاطلاع، ثم لا يظهر مجدداً
 # ---------------------------------------------------------------------
-YOMAK_RELEASE_ID = "4.2-ai-premium"
+YOMAK_RELEASE_ID = "4.3-calendar-layout"
 
 def show_release_notes():
     seen = user.get("seen_releases", [])
@@ -1874,10 +1907,11 @@ def show_release_notes():
     @st.dialog(L("✨ تحديث يومك الجديد", "✨ What's new in YOMAK"), dismissible=False, width="small")
     def release_dialog():
         st.markdown("""<div style="text-align:center;padding:20px 8px;border-radius:22px;background:linear-gradient(135deg,#24134b,#6333a0 55%,#b44c91);color:white;box-shadow:0 8px 24px #8b5cf644">
-        <div style="font-size:42px">💎</div><div style="font-size:12px;letter-spacing:3px;color:#e9d5ff;font-weight:800">YOMAK • 4.2</div>
+        <div style="font-size:42px">💎</div><div style="font-size:12px;letter-spacing:3px;color:#e9d5ff;font-weight:800">YOMAK • 4.3</div>
         <div style="font-size:26px;font-weight:900;margin:8px 0">✨ تحديث يومك</div>
         <div style="font-size:14px;opacity:.9">A smarter experience</div></div>""", unsafe_allow_html=True)
         items = [
+            ("📅", L("اليوم تلقائياً", "Automatic date"), L("يتحدد يوم التمرين حسب تاريخ الرياض ويتحدث عند تغير اليوم.", "Workout day follows Riyadh time and updates at midnight.")),
             ("🤖", L("ذكاء اصطناعي أذكى", "Smarter AI"), L("فهم أفضل للسؤال وسياق المحادثة، وردود بدون ربط عشوائي بالوزن.", "More relevant answers and better conversation context.")),
             ("🛠️", L("إصلاحات وتحسينات", "Fixes and improvements"), L("تحسين التعامل مع الأسئلة غير الواضحة ومشاكل الردود.", "Better handling of unclear questions and replies.")),
             ("📱", L("واجهة مرنة", "Responsive interface"), L("تنسيق يتكيف مع حجم الشاشة وتنقل أسهل.", "Layout adapts to screen size with easier navigation.")),
