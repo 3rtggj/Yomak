@@ -423,7 +423,7 @@ WORKOUTS_BASE = {
 DEFAULT_SCHEDULE = {d: ("workout" if d in ("السبت", "الاثنين", "الأربعاء") else "rest") for d in DAY_ORDER}
 RECOVERY = []
 PLAN_NAMES = list(DAY_ORDER)
-AUTO_PLAN = {d: d for d in DAY_ORDER}
+AUTO_PLAN = {d: (d if d in ("السبت", "الاثنين", "الأربعاء") else "السبت") for d in DAY_ORDER}
 PLAN_LABEL = {d: (("مقاومة للجسم كامل", "Full-body strength") if DEFAULT_SCHEDULE[d] == "workout" else ("راحة", "Rest")) for d in DAY_ORDER}
 GOAL_MODS = {g: {"extra": [], "remove_cardio": False, "note": ("ابدأ حسب قدرتك وزد التكرارات تدريجياً.", "Start at your level and progress gradually.")} for g in MEALS}
 def get_workouts_for_goal(day, goal):
@@ -570,6 +570,11 @@ def ensure_user(u):
             u[k] = dflt
     if u.get("goal") not in MEALS:
         u["goal"] = "ثبات ⚖️"
+    # Repair legacy accounts whose saved schedule contains no workout days.
+    if not u.get("schedule_v2"):
+        if not any(v == "workout" for v in u["schedule"].values()):
+            u["schedule"] = dict(DEFAULT_SCHEDULE)
+        u["schedule_v2"] = True
     for d in DAY_ORDER:
         u["schedule"].setdefault(d, DEFAULT_SCHEDULE[d])
     for k, v in DEFAULT_SETTINGS.items():
@@ -588,6 +593,8 @@ def plan_for(u, day_ar):
             if src not in PLAN_NAMES:
                 src = AUTO_PLAN.get(day_ar, "السبت")
             base = get_workouts_for_goal(src, u.get("goal", "ثبات ⚖️"))
+            if not base:
+                base = get_workouts_for_goal("السبت", u.get("goal", "ثبات ⚖️"))
         extras = [tuple(x) for x in ((u.get("custom_ex") or {}).get(day_ar) or []) if isinstance(x, (list, tuple)) and len(x) == 4]
         return base + extras
     except Exception:
