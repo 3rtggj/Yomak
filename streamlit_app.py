@@ -403,12 +403,79 @@ ALT_MEALS = {0: ("🍳 بديل فطور", "شكشوكة 3 بيضات + خبز �
              4: ("🥗 بديل عشاء", "جبن حلوم مشوي + خضار + توست أسمر", "360 سعرة", "🥗 Alt Dinner", "Grilled halloumi + veggies + brown toast")}
 
 def meal_txt(m):
-    return (m[0], m[1], m[2]) if get_lang() == "ar" else (m[3], m[4], m[2].replace("سعرة", "kcal"))
+    return (m[0], m[1], m[2]) if get_lang() == "ar" else (m[3], m[4], ("Flexible" if m[2] == "مرن" else m[2].replace("سعرة", "kcal")))
 
 def get_meals(goal, alt):
     if goal not in MEALS:
         goal = "ثبات ⚖️"
     return [ALT_MEALS[i] if (alt and i in ALT_MEALS) else m for i, m in enumerate(MEALS[goal])]
+
+
+# YOMAK: خطط منزلية متوازنة للمبتدئين
+WORKOUTS_BASE = {
+    "السبت": [("💪","ضغط","2 × 8","صدر"),("🦵","القرفصاء","2 × 10","رجلين"),("🍑","الجسر","2 × 12","مؤخرة"),("⏱️","بلانك","2 × 20 ث","بطن")],
+    "الأحد": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
+    "الاثنين": [("💪","ضغط على الركبتين","2 × 10","صدر"),("🦵","اندفاع خلفي","2 × 8","رجلين"),("🦸","طائر وكلب","2 × 10","ظهر"),("⏱️","بلانك جانبي","2 × 15 ث","بطن")],
+    "الثلاثاء": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
+    "الأربعاء": [("🦵","القرفصاء","2 × 10","رجلين"),("💪","ضغط","2 × 8","صدر"),("🍑","الجسر","2 × 12","مؤخرة"),("🦸","طائر وكلب","2 × 10","ظهر"),("⏱️","بلانك","2 × 20 ث","بطن")],
+    "الخميس": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
+    "الجمعة": [("🚶","مشي خفيف","15 دقيقة","استشفاء"),("🧘","تمدد","5 دقائق","مرونة")],
+}
+DEFAULT_SCHEDULE = {d: ("workout" if d in ("السبت","الاثنين","الأربعاء") else "rest") for d in DAY_ORDER}
+RECOVERY = [("🚶","مشي خفيف","15 دقيقة","استشفاء"),("🧘","تمدد","5 دقائق","مرونة")]
+PLAN_NAMES = [d for d in DAY_ORDER if d != "الجمعة"]
+AUTO_PLAN = {d:d for d in PLAN_NAMES}
+AUTO_PLAN["الجمعة"] = "الخميس"
+PLAN_LABEL = {d: (("جسم كامل", "Full body") if d in ("السبت","الاثنين","الأربعاء") else ("مشي ومرونة","Walk & mobility")) for d in PLAN_NAMES}
+GOAL_MODS = {g: {"extra": [], "remove_cardio": False, "note": ("ابدأ حسب قدرتك وزد التكرارات تدريجياً.", "Start at your level and progress gradually.")} for g in MEALS}
+def get_workouts_for_goal(day, goal):
+    base = list(WORKOUTS_BASE.get(day, WORKOUTS_BASE["السبت"]))
+    if day in ("السبت", "الاثنين", "الأربعاء"):
+        if goal == "زيادة وزن 💪":
+            base = [(i, n, r.replace("2 ×", "3 ×"), m) for i,n,r,m in base]
+        elif goal == "لياقة 🏃":
+            base = base + [("🚶", "مشي خفيف", "10 دقائق", "لياقة")]
+    return base
+
+def auto_water_target(u):
+    # تقدير مبدئي قابل للتعديل؛ الكوب 250 مل
+    w = float(u.get("weight", 60) or 60)
+    # تقدير للمشروبات فقط، وليس هدفاً طبياً. يراعى النشاط اليومي.
+    activity = (u.get("settings") or {}).get("activity", "خفيف 🚶")
+    extra = {"خامل 🛋️": 0, "خفيف 🚶": 0, "متوسط 🏃": 1, "عالي 🔥": 2}.get(activity, 0)
+    return max(4, min(16, round(w * 0.030 / 0.25) + extra))
+
+def meal_set(rows):
+    return [(a,b,"مرن",c,d) for a,b,c,d in rows]
+MEALS = {
+    "زيادة وزن 💪": meal_set([
+      ("🌅 فطور","بيض + خبز بر + حليب + موز","Breakfast","Eggs, bread, milk, banana"),
+      ("🍌 سناك","زبادي + تمر + مكسرات","Snack","Yogurt, dates, nuts"),
+      ("🍗 غداء","رز + دجاج + سلطة + زيت زيتون","Lunch","Rice, chicken, salad, olive oil"),
+      ("🥪 سناك","ساندويتش جبن + فاكهة","Snack","Cheese sandwich, fruit"),
+      ("🐟 عشاء","سمك أو تونة + بطاطس + خضار","Dinner","Fish or tuna, potatoes, vegetables")]),
+    "نقصان وزن 🔥": meal_set([
+      ("🌅 فطور","بيض + خبز بر + خضار","Breakfast","Eggs, bread, vegetables"),
+      ("🍎 سناك","فاكهة + زبادي","Snack","Fruit and yogurt"),
+      ("🍗 غداء","دجاج + رز + سلطة","Lunch","Chicken, rice, salad"),
+      ("🥛 سناك","حليب أو مكسرات","Snack","Milk or nuts"),
+      ("🐟 عشاء","تونة أو فول + خبز بر + خضار","Dinner","Tuna or beans, bread, vegetables")]),
+    "ثبات ⚖️": meal_set([
+      ("🌅 فطور","بيض + خبز بر + حليب","Breakfast","Eggs, bread, milk"),
+      ("🍓 سناك","فاكهة + زبادي","Snack","Fruit and yogurt"),
+      ("🍗 غداء","رز + دجاج + سلطة","Lunch","Rice, chicken, salad"),
+      ("🥜 سناك","مكسرات أو تمر","Snack","Nuts or dates"),
+      ("🥦 عشاء","فول أو تونة + خبز + خضار","Dinner","Beans or tuna, bread, vegetables")]),
+    "لياقة 🏃": meal_set([
+      ("🌅 فطور","شوفان + حليب + موز","Breakfast","Oats, milk, banana"),
+      ("🍌 سناك","فاكهة + مكسرات","Snack","Fruit and nuts"),
+      ("🍗 غداء","رز + دجاج + خضار","Lunch","Rice, chicken, vegetables"),
+      ("🥛 سناك","زبادي + تمر","Snack","Yogurt and dates"),
+      ("🐟 عشاء","سمك + بطاطس + سلطة","Dinner","Fish, potatoes, salad")]),
+}
+ALT_MEALS = {0: ("🍳 بديل فطور","شكشوكة + خبز بر + لبن","مرن","Alt breakfast","Shakshuka, bread, laban"),
+             2: ("🍗 بديل غداء","لحم أو دجاج + بطاطس + سلطة","مرن","Alt lunch","Meat or chicken, potatoes, salad"),
+             4: ("🥗 بديل عشاء","ساندويتش جبن + خضار","مرن","Alt dinner","Cheese sandwich, vegetables")}
 
 # ---------------------------------------------------------------------
 # حسابات
@@ -424,6 +491,8 @@ def calc_bmi(w, h):
         return 0
 
 def bmi_label(b):
+    if st.session_state.get("udata") and int(st.session_state["udata"].get("age", 18)) < 18:
+        return L("يُقيّم حسب العمر والنمو", "Age-specific growth assessment")
     if b < 18.5:
         return L("نحيف", "Underweight")
     if b < 25:
@@ -434,6 +503,8 @@ def bmi_label(b):
 
 def calc_cal(u):
     try:
+        if int(u.get("age", 18)) < 18:
+            return 0
         cfg_ = u.get("settings") if isinstance(u.get("settings"), dict) else {}
         if cfg_.get("cal_override", 0) and int(cfg_.get("cal_override", 0)) >= 1000:
             return int(cfg_["cal_override"])
@@ -712,6 +783,8 @@ def ask_yome_ai(prompt, c):
         return reply
     q = nz(prompt.strip())
     u = c["user"]
+    if int(u.get("age", 18)) < 18 and has(q, ["وزن", "سعرات", "نحف", "نقص", "رجيم", "دايت", "بروتين", "اكل", "زياده", "weight", "calor", "diet", "protein", "food", "lose", "gain"]):
+        return L("في سن النمو، ركّز على وجبات متنوعة ومنتظمة وحركة ممتعة. لا تتبع حمية أو هدف وزن من التطبيق؛ استشر ولي أمرك ومختصاً لتحديد احتياجاتك.", "During growth, focus on regular varied meals and enjoyable movement. Ask a parent and clinician about your needs rather than following a weight-loss target.")
     name_, w, h, goal_ = u.get("name", "بطل"), float(u.get("weight", 60) or 60), u.get("height", 165), u.get("goal", "ثبات ⚖️")
     cfg_ = u.get("settings") or {}
     weights = u.get("weights") or []
@@ -1184,6 +1257,8 @@ if ss.user is None:
                 nu = ensure_user({"name": r_name.strip(), "salt": salt, "hash": digest, "age": int(r_age), "gender": r_gender, "height": int(r_h), "weight": float(r_w),
                                   "goal": r_goal, "created": TODAY_ISO, "weights": [{"date": TODAY_ISO, "w": float(r_w)}]})
                 nu["settings"]["lang"] = get_lang()
+                nu["settings"]["water_goal"] = auto_water_target(nu)
+                nu["settings"]["water_auto"] = True
                 put_user(key, nu)
                 ss.udata, ss.user, ss.loaded_day, ss.yome_chat = nu, key, None, []
                 set_qp(make_token(key, nu))
@@ -1218,6 +1293,11 @@ user = ensure_user(ss.udata)
 ss.udata = user
 uname = ss.user
 cfg = user["settings"]
+if cfg.get("water_auto", True):
+    _water_new = auto_water_target(user)
+    if cfg.get("water_goal") != _water_new:
+        cfg["water_goal"] = _water_new
+        put_user(uname, user)
 if cfg.get("lang") in ("ar", "en") and "lang_init" not in ss:
     ss["lang"] = cfg["lang"]
     ss["lang_init"] = True
@@ -1451,8 +1531,11 @@ def render_train():
 
 def render_nutrition():
     left = cal - eaten
-    st.markdown("<div class='stats-grid'>" + stat(L("🎯 الهدف", "🎯 Goal"), cal) + stat(L("🍴 أكلت", "🍴 Eaten"), eaten) + stat(L("✅ متبقي", "✅ Left") if left >= 0 else L("⚠️ زيادة", "⚠️ Over"), abs(left)) + "</div>"
-                + bar(eaten / max(cal, 1) * 100, "linear-gradient(90deg,#F59E0B,#EF4444)"), unsafe_allow_html=True)
+    if age < 18:
+        st.info(L("وجبات متنوعة للنمو، وليست حمية. استشر مختصاً مع ولي أمرك لتحديد احتياجاتك.", "Balanced meal ideas for growth, not a diet. Ask a clinician with a parent about your needs."))
+    else:
+        st.markdown("<div class='stats-grid'>" + stat(L("🎯 الهدف", "🎯 Goal"), cal) + stat(L("🍴 أكلت", "🍴 Eaten"), eaten) + stat(L("✅ متبقي", "✅ Left") if left >= 0 else L("⚠️ زيادة", "⚠️ Over"), abs(left)) + "</div>"
+                    + bar(eaten / max(cal, 1) * 100, "linear-gradient(90deg,#F59E0B,#EF4444)"), unsafe_allow_html=True)
     t_meals, t_extra, t_macro = st.tabs([L("🍽️ وجباتي", "🍽️ My Meals"), L("➕ أكل إضافي", "➕ Extra Food"), L("🧬 المغذيات", "🧬 Macros")])
     with t_meals:
         section(esc(gl(goal)), f"{len(ss.meals)}/{len(current_meals)} {L('وجبات', 'meals')}")
@@ -1474,6 +1557,9 @@ def render_nutrition():
                 st.markdown(f"<div class='meal'><div>🍴 {esc(x.get('name', ''))}</div><div class='meal-cal'>🔥 {x.get('cal', 0)} {L('سعرة', 'kcal')}</div></div>", unsafe_allow_html=True)
                 st.button(L("🗑️ حذف", "🗑️ Delete"), key=f"delfood{i}", on_click=del_extra_food, args=(i,), **BTN)
     with t_macro:
+        if age < 18:
+            st.info(L("احتياجات المغذيات تختلف حسب النمو والنشاط.", "Nutrient needs vary with growth and activity."))
+            return
         st.markdown("<div class='rings'>" + ring(100, L("بروتين", "Protein"), f"{protein_g} g", "#F5C26B") + ring(100, L("كارب", "Carbs"), f"{carb_g} g", "#38BDF8") + ring(100, L("دهون", "Fat"), f"{fat_g} g", "#F472B6") + "</div>", unsafe_allow_html=True)
         st.caption(L("توزيع تقريبي حسب وزنك وسعراتك اليومية.", "Approximate split based on your weight and daily calories."))
 
@@ -1759,6 +1845,8 @@ def render_settings():
             else:
                 user.update({"name": e_name.strip(), "age": int(e_age), "gender": e_gender, "height": int(e_h)})
                 cfg["activity"], cfg["lang"] = e_act, lc
+                if cfg.get("water_auto", True):
+                    cfg["water_goal"] = auto_water_target(user)
                 ss["lang"] = lc
                 put_user(uname, user)
                 st.success(L("تم الحفظ ✅", "Saved ✅"))
@@ -1801,7 +1889,8 @@ def render_settings():
             e_tw = st.number_input(L("الوزن المستهدف (0 = بدون)", "Target weight (0 = none)"), 0.0, 200.0, float(cfg.get("target_weight", 0) or 0), step=0.5, key="e_tw")
             e_cal = st.number_input(L("سعرات يدوية (0 = تلقائي)", "Manual calories (0 = auto)"), 0, 6000, int(cfg.get("cal_override", 0) or 0), step=50, key="e_cal")
         with g2:
-            e_water = st.number_input(L("هدف الماء (أكواب)", "Water goal (cups)"), 4, 20, key="set_water")
+            e_auto_water = st.checkbox(L("تحديد الماء تلقائياً حسب الوزن", "Auto water goal by weight"), value=cfg.get("water_auto", True), key="auto_water_setting")
+            e_water = st.number_input(L("هدف الماء (أكواب 250 مل)", "Water goal (250 ml cups)"), 4, 20, key="set_water", disabled=e_auto_water)
             e_sleep = st.number_input(L("هدف النوم (ساعات)", "Sleep goal (hours)"), 4, 12, int(cfg.get("sleep_goal", 8)), key="e_sleep")
             e_steps = st.number_input(L("هدف الخطوات", "Steps goal"), 1000, 40000, int(cfg.get("steps_goal", 8000)), step=500, key="e_steps")
             e_rest = st.number_input(L("مدة الراحة (ثانية)", "Rest (sec)"), 10, 180, int(cfg.get("rest_seconds", 45)), step=5, key="e_rest")
@@ -1810,6 +1899,9 @@ def render_settings():
         if st.button(L("💾 حفظ الأهداف", "💾 Save Goals"), key="save_goals", **BTN):
             user["goal"] = e_goal
             cfg.update({"target_weight": float(e_tw), "cal_override": int(e_cal), "water_goal": int(e_water), "sleep_goal": int(e_sleep), "steps_goal": int(e_steps), "rest_seconds": int(e_rest)})
+            cfg["water_auto"] = bool(e_auto_water)
+            if e_auto_water:
+                cfg["water_goal"] = auto_water_target(user)
             put_user(uname, user)
             st.success(L("تم حفظ الأهداف ✅", "Saved ✅"))
             st.rerun()
@@ -1894,7 +1986,7 @@ def render_settings():
 # ---------------------------------------------------------------------
 # سجل التحديثات: يظهر لكل حساب حتى يؤكد الاطلاع، ثم لا يظهر مجدداً
 # ---------------------------------------------------------------------
-YOMAK_RELEASE_ID = "4.3-calendar-layout"
+YOMAK_RELEASE_ID = "5.0-personal-plan"
 
 def show_release_notes():
     seen = user.get("seen_releases", [])
