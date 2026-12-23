@@ -362,7 +362,7 @@ def tr_m(m):
     return m if get_lang() == "ar" else MUSCLE_EN.get(m, m)
 
 def tr_reps(r):
-    return r if get_lang() == "ar" else r.replace(" ث", "s").replace("دقائق", "min").replace("دقيقة", "min")
+    return r if get_lang() == "ar" else r.replace(" ث", "s").replace("دقائق", "min").replace("دقيقة", "min").replace("لكل رجل", "per leg").replace("لكل جهة", "per side")
 
 def ex_tip(n):
     t = TIPS.get(n)
@@ -411,31 +411,24 @@ def get_meals(goal, alt):
     return [ALT_MEALS[i] if (alt and i in ALT_MEALS) else m for i, m in enumerate(MEALS[goal])]
 
 
-# YOMAK: خطط منزلية متوازنة للمبتدئين
+# تمارين مقاومة منزلية: ثلاثة أيام مع راحة بين الجلسات
 WORKOUTS_BASE = {
-    "السبت": [("💪","ضغط","2 × 8","صدر"),("🦵","القرفصاء","2 × 10","رجلين"),("🍑","الجسر","2 × 12","مؤخرة"),("⏱️","بلانك","2 × 20 ث","بطن")],
-    "الأحد": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
-    "الاثنين": [("💪","ضغط على الركبتين","2 × 10","صدر"),("🦵","اندفاع خلفي","2 × 8","رجلين"),("🦸","طائر وكلب","2 × 10","ظهر"),("⏱️","بلانك جانبي","2 × 15 ث","بطن")],
-    "الثلاثاء": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
-    "الأربعاء": [("🦵","القرفصاء","2 × 10","رجلين"),("💪","ضغط","2 × 8","صدر"),("🍑","الجسر","2 × 12","مؤخرة"),("🦸","طائر وكلب","2 × 10","ظهر"),("⏱️","بلانك","2 × 20 ث","بطن")],
-    "الخميس": [("🚶","مشي خفيف","20 دقيقة","لياقة"),("🧘","تمدد","5 دقائق","مرونة")],
-    "الجمعة": [("🚶","مشي خفيف","15 دقيقة","استشفاء"),("🧘","تمدد","5 دقائق","مرونة")],
+    "السبت": [("🦵", "القرفصاء", "2 × 10", "رجلين"), ("💪", "ضغط", "2 × 8", "صدر"), ("🍑", "الجسر", "2 × 12", "مؤخرة"), ("⏱️", "بلانك", "2 × 20 ث", "بطن"), ("🦸", "سوبرمان", "2 × 10", "ظهر")],
+    "الأحد": [],
+    "الاثنين": [("🦵", "اندفاع خلفي", "2 × 8 لكل رجل", "رجلين"), ("💪", "ضغط على الركبتين", "2 × 8", "صدر"), ("🦸", "طائر وكلب", "2 × 8 لكل جهة", "ظهر"), ("⏱️", "بلانك جانبي", "2 × 15 ث لكل جهة", "بطن"), ("🍑", "الجسر", "2 × 12", "مؤخرة")],
+    "الثلاثاء": [],
+    "الأربعاء": [("🦵", "القرفصاء", "2 × 12", "رجلين"), ("💪", "ضغط", "2 × 8", "صدر"), ("🍑", "الجسر", "2 × 12", "مؤخرة"), ("🦸", "طائر وكلب", "2 × 8 لكل جهة", "ظهر"), ("⏱️", "بلانك", "2 × 20 ث", "بطن")],
+    "الخميس": [], "الجمعة": [],
 }
-DEFAULT_SCHEDULE = {d: ("workout" if d in ("السبت","الاثنين","الأربعاء") else "rest") for d in DAY_ORDER}
-RECOVERY = [("🚶","مشي خفيف","15 دقيقة","استشفاء"),("🧘","تمدد","5 دقائق","مرونة")]
-PLAN_NAMES = [d for d in DAY_ORDER if d != "الجمعة"]
-AUTO_PLAN = {d:d for d in PLAN_NAMES}
-AUTO_PLAN["الجمعة"] = "الخميس"
-PLAN_LABEL = {d: (("جسم كامل", "Full body") if d in ("السبت","الاثنين","الأربعاء") else ("مشي ومرونة","Walk & mobility")) for d in PLAN_NAMES}
+DEFAULT_SCHEDULE = {d: ("workout" if d in ("السبت", "الاثنين", "الأربعاء") else "rest") for d in DAY_ORDER}
+RECOVERY = []
+PLAN_NAMES = list(DAY_ORDER)
+AUTO_PLAN = {d: d for d in DAY_ORDER}
+PLAN_LABEL = {d: (("مقاومة للجسم كامل", "Full-body strength") if DEFAULT_SCHEDULE[d] == "workout" else ("راحة", "Rest")) for d in DAY_ORDER}
 GOAL_MODS = {g: {"extra": [], "remove_cardio": False, "note": ("ابدأ حسب قدرتك وزد التكرارات تدريجياً.", "Start at your level and progress gradually.")} for g in MEALS}
 def get_workouts_for_goal(day, goal):
-    base = list(WORKOUTS_BASE.get(day, WORKOUTS_BASE["السبت"]))
-    if day in ("السبت", "الاثنين", "الأربعاء"):
-        if goal == "زيادة وزن 💪":
-            base = [(i, n, r.replace("2 ×", "3 ×"), m) for i,n,r,m in base]
-        elif goal == "لياقة 🏃":
-            base = base + [("🚶", "مشي خفيف", "10 دقائق", "لياقة")]
-    return base
+    # نفس التمارين الأساسية لكل هدف، دون إضافة مشي أو تمارين حرق إجبارية.
+    return list(WORKOUTS_BASE.get(day, []))
 
 def auto_water_target(u):
     # تقدير مبدئي قابل للتعديل؛ الكوب 250 مل
@@ -1500,7 +1493,9 @@ def render_train():
     st.markdown(f"<div class='glass'><div class='sec-t'>🏋️ {dn(view)} {badge}{esc(src_txt)}</div><div class='muted'>🎯 {esc(gl(goal))} — {esc(goal_note)}</div></div>", unsafe_allow_html=True)
     t_ex, t_timer, t_log = st.tabs([L("💪 التمارين", "💪 Exercises"), L("⏱️ المؤقت", "⏱️ Timer"), L("🗂️ السجل", "🗂️ Log")])
     with t_ex:
-        if is_today:
+        if not plan:
+            st.info(L("يوم راحة — لا توجد تمارين مطلوبة اليوم.", "Rest day — no required exercises today."))
+        if is_today and plan:
             st.markdown(bar(len(ss.done) / max(len(plan), 1) * 100), unsafe_allow_html=True)
             st.caption(f"{L('أنجزت', 'Done')} {len(ss.done)} {L('من', 'of')} {len(plan)}")
         cols = st.columns(2)
@@ -1513,7 +1508,7 @@ def render_train():
                             f"<a class='yt' href='https://www.youtube.com/results?search_query={q}' target='_blank'>▶ {L('شاهد الشرح', 'Watch demo')}</a></div>", unsafe_allow_html=True)
                 if is_today:
                     st.button(f"{'✅' if done_ else '⬜'} {L('تم' if done_ else 'سوّيته', 'Done' if done_ else 'Mark done')}", key=f"w{i}", on_click=toggle_ex, args=(i,), **BTN)
-        if is_today:
+        if is_today and plan:
             a, b = st.columns(2)
             with a:
                 st.button(L("✅ علّم الكل", "✅ Mark All"), key="all_done", on_click=mark_all, args=(len(plan),), **BTN)
